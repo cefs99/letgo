@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { useSessionId } from '../components/AnonAuthProvider';
 
 const buckets = [
   { minutes: 5, count: 18 },
@@ -20,6 +21,7 @@ const demoItems = [
 
 export default function Home() {
   const inputRef = useRef(null);
+  const sessionId = useSessionId();
   const [tab, setTab] = useState('give');
   const [photos, setPhotos] = useState([]);
   const [bucket, setBucket] = useState(null);
@@ -30,7 +32,8 @@ export default function Home() {
     const file = event.target.files?.[0];
     if (!file) return;
     const url = URL.createObjectURL(file);
-    setPhotos((current) => [{ url, id: crypto.randomUUID() }, ...current]);
+    // owner_session_id is the anonymous Supabase auth user id (V0 session id)
+    setPhotos((current) => [{ url, id: crypto.randomUUID(), owner_session_id: sessionId }, ...current]);
     event.target.value = '';
   }
 

@@ -1,4 +1,5 @@
 import './globals.css';
+import { AnonAuthProvider } from '../components/AnonAuthProvider';
 
 export const metadata = {
   title: 'LetGo',
@@ -8,7 +9,9 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <AnonAuthProvider>{children}</AnonAuthProvider>
+      </body>
     </html>
   );
 }
