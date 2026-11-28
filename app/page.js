@@ -9,12 +9,21 @@ import { coarsenPosition } from '../lib/location';
 function getPosition() {
   return new Promise((resolve) => {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      resolve(null);
+      resolve({ position: null, error: 'unavailable', message: 'Location is not available on this device.' });
       return;
     }
     navigator.geolocation.getCurrentPosition(
-      (pos) => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
-      () => resolve(null),
+      (pos) => resolve({ position: { lat: pos.coords.latitude, lon: pos.coords.longitude }, error: null, message: null }),
+      (err) => {
+        const code = err?.code;
+        if (code === 1) {
+          resolve({ position: null, error: 'denied', message: 'Location permission denied. Turn it on in Settings so nearby items can sort by distance — you can still list without it.' });
+        } else if (code === 2) {
+          resolve({ position: null, error: 'unavailable', message: 'Position unavailable right now. You can still list without it and try again in a moment.' });
+        } else {
+          resolve({ position: null, error: 'timeout', message: 'Location timed out. You can still list without it.' });
+        }
+      },
       { enableHighAccuracy: false, timeout: 8000, maximumAge: 0 },
     );
   });
@@ -74,6 +83,8 @@ export default function Home() {
   const [myLoading, setMyLoading] = useState(false);
   const [pickupPendingId, setPickupPendingId] = useState(null);
   const [pickupMessage, setPickupMessage] = useState(null);
+  const [geoMessage, setGeoMessage] = useState(null);
+  const [cameraMessage, setCameraMessage] = useState(null);
 
   async function loadFind() {
     setFindLoading(true);
@@ -87,8 +98,14 @@ export default function Home() {
         .order('created_at', { ascending: false })
         .limit(100);
       if (error) throw error;
-      const loc = await getPosition();
+      const result = await getPosition();
+      const loc = result.position;
       setFinderLoc(loc);
+      if (result.error) {
+        setGeoMessage(result.message);
+      } else {
+        setGeoMessage(null);
+      }
       const enriched = (data || []).map((item) => {
         let km = null;
         let approxMin = null;
@@ -203,8 +220,19 @@ export default function Home() {
 
   async function capture(event) {
     const file = event.target.files?.[0];
-    if (!file) return;
-    const localUrl = URL.createObjectURL(file);
+    if (!file) {
+      setCameraMessage('Camera is unavailable. Allow camera access in Settings → Privacy → Camera and try again.');
+      event.target.value = '';
+      return;
+    }
+    setCameraMessage(null);
+    let localUrl;
+    try {
+      localUrl = URL.createObjectURL(file);
+    } catch {
+      setCameraMessage('Couldn’t preview that photo. Try a different picture.');
+      return;
+    }
     const tempId = uuid();
     // Owner id is the anonymous Supabase auth user id (V0 session id).
     const ownerId = sessionId ?? (typeof window !== 'undefined' ? localStorage.getItem('letgo.sessionId') : null) ?? 'pending-session';
@@ -219,7 +247,14 @@ export default function Home() {
     // Background upload + insert — UI is already updated, item becomes AVAILABLE
     // as soon as this finishes.
     try {
-      const geo = await geoPromise;
+      const geoResult = await geoPromise;
+      const geo = geoResult.position;
+      if (geoResult.error) {
+        // Human-readable geolocation hint — never a blank screen or crash.
+        setGeoMessage(geoResult.message);
+      } else {
+        setGeoMessage(null);
+      }
       const supabase = createClient();
 
       // Re-read the actual anon id in case sessionId raced (fallback to storage)
@@ -355,10 +390,20 @@ export default function Home() {
             capture="environment"
             onChange={capture}
           />
-          <button className="shutter" aria-label="Take giveaway photo" onClick={() => inputRef.current?.click()}>
+          <button className="shutter" aria-label="Take giveaway photo" onClick={() => {
+            try {
+              inputRef.current?.click();
+            } catch (err) {
+              // eslint-disable-next-line no-console
+              console.warn('[camera] open failed', err);
+              setCameraMessage('Camera is unavailable. Allow camera access in Settings → Privacy → Camera and try again.');
+            }
+          }}>
             <span />
           </button>
           <div className="captureStatus">{photos.length ? `${photos.length} item${photos.length === 1 ? '' : 's'} added` : 'No forms. No typing.'}</div>
+          {geoMessage ? <p style={{ opacity: 0.75, fontSize: 12, textAlign: 'center', marginTop: 8, lineHeight: 1.4 }}>{geoMessage}</p> : null}
+          {cameraMessage ? <p style={{ opacity: 0.75, fontSize: 12, textAlign: 'center', marginTop: 6, lineHeight: 1.4, color: '#ffd9d9' }}>{cameraMessage}</p> : null}
           {myLoading ? (
             <p style={{ opacity: 0.6, fontSize: 13, marginTop: 12 }}>Checking pickups…</p>
           ) : myClaimed.length > 0 ? (
@@ -438,10 +483,15 @@ export default function Home() {
                   Nothing nearby yet — be the first to give something away
                 </p>
               )}
-              {!finderLoc && !findLoading && findItems.length > 0 && (
+              {geoMessage && !findLoading && findItems.length > 0 ? (
+                <p style={{ marginTop: 16, opacity: 0.55, fontSize: 13, lineHeight: 1.4 }}>{geoMessage}</p>
+              ) : !finderLoc && !findLoading && findItems.length > 0 ? (
                 <p style={{ marginTop: 16, opacity: 0.55, fontSize: 13 }}>
                   Location unavailable — showing all items together (about ≤30 min away).
                 </p>
+              ) : null}
+              {geoMessage && (
+                <p style={{ marginTop: 8, opacity: 0.55, fontSize: 13 }}>{geoMessage}</p>
               )}
             </>
           )}
