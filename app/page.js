@@ -1,26 +1,10 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useRef, useState, useEffect, useMemo } from 'react';
 import { useSessionId } from '../components/AnonAuthProvider';
 import { createClient } from '../lib/supabase/client';
 import { uuid } from '../lib/uuid';
 import { coarsenPosition } from '../lib/location';
-
-const buckets = [
-  { minutes: 5, count: 18 },
-  { minutes: 10, count: 43 },
-  { minutes: 15, count: 91 },
-  { minutes: 30, count: 237 }
-];
-
-const demoItems = [
-  { id: 1, label: 'BBQ', minutes: 2, emoji: '♨️' },
-  { id: 2, label: 'Chair', minutes: 3, emoji: '🪑' },
-  { id: 3, label: 'Bike', minutes: 4, emoji: '🚲' },
-  { id: 4, label: 'Lamp', minutes: 4, emoji: '💡' },
-  { id: 5, label: 'Books', minutes: 5, emoji: '📚' },
-  { id: 6, label: 'Desk', minutes: 5, emoji: '🗄️' }
-];
 
 function getPosition() {
   return new Promise((resolve) => {
@@ -36,6 +20,41 @@ function getPosition() {
   });
 }
 
+const BANDS = [5, 10, 15, 30];
+
+// Distance-to-time approximation (NOT a routing provider).
+// We have no routing engine in V0, so we estimate straight-line
+// haversine distance and assume a walking speed of 5 km/h
+// (83 m/min => minutes ≈ km * 12). This is a rough placeholder
+// for banding only — it never equals a measured travel time.
+// Every label that uses it says "about ..." and the UI never
+// presents it as a routed ETA. Revisit when a routing provider lands.
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return 6371 * c;
+}
+
+function approxMinutesFromKm(km) {
+  if (km == null || !Number.isFinite(km)) return null;
+  return km * 12; // 5 km/h
+}
+
+function bandForMinutes(minutes) {
+  if (minutes == null) return 30; // no finder loc or no item loc → widest band
+  if (minutes <= 5) return 5;
+  if (minutes <= 10) return 10;
+  if (minutes <= 15) return 15;
+  return 30; // >15 clamped to 30 so distant items still land in a band
+}
+
 export default function Home() {
   const inputRef = useRef(null);
   const sessionId = useSessionId();
@@ -44,6 +63,68 @@ export default function Home() {
   const [bucket, setBucket] = useState(null);
   const [selected, setSelected] = useState(null);
   const [claimed, setClaimed] = useState(false);
+  const [findItems, setFindItems] = useState([]);
+  const [findLoading, setFindLoading] = useState(false);
+  const [findError, setFindError] = useState(null);
+  const [finderLoc, setFinderLoc] = useState(null);
+
+  async function loadFind() {
+    setFindLoading(true);
+    setFindError(null);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from('items')
+        .select('id,owner_session_id,image_url,created_at,approx_lat,approx_lon,status,ai_metadata,pickup_note')
+        .eq('status', 'AVAILABLE')
+        .order('created_at', { ascending: false })
+        .limit(100);
+      if (error) throw error;
+      const loc = await getPosition();
+      setFinderLoc(loc);
+      const enriched = (data || []).map((item) => {
+        let km = null;
+        let approxMin = null;
+        if (loc && item.approx_lat != null && item.approx_lon != null) {
+          km = haversineKm(loc.lat, loc.lon, item.approx_lat, item.approx_lon);
+          approxMin = approxMinutesFromKm(km);
+        }
+        const itemBand = bandForMinutes(approxMin);
+        return { ...item, _km: km, _approxMin: approxMin, _band: itemBand, approxMinutes: approxMin, band: itemBand };
+      });
+      setFindItems(enriched);
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.warn('[find] load failed', err?.message ?? err);
+      setFindError(err?.message ?? String(err));
+    } finally {
+      setFindLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (tab === 'find') loadFind();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
+
+  const bucketCounts = useMemo(() => {
+    const counts = {};
+    BANDS.forEach((b) => (counts[b] = 0));
+    findItems.forEach((it) => {
+      const b = it._band ?? bandForMinutes(it._approxMin);
+      counts[b] = (counts[b] || 0) + 1;
+    });
+    // Cumulative? Spec says bucket counts come from live query — show items
+    // whose band <= selected band? But simplest is per-band count.
+    // We also support "≤" semantics on selection: grid shows all items with
+    // _band <= selected band.
+    return counts;
+  }, [findItems, finderLoc]);
+
+  const itemsForBucket = useMemo(() => {
+    if (!bucket) return [];
+    return findItems.filter((it) => (it._band ?? bandForMinutes(it._approxMin)) <= bucket);
+  }, [findItems, bucket]);
 
   async function capture(event) {
     const file = event.target.files?.[0];
@@ -165,42 +246,84 @@ export default function Home() {
             <>
               <div className="eyebrow">NEAR YOU</div>
               <h1>How far would you go?</h1>
-              <div className="bucketList">
-                {buckets.map((item) => (
-                  <button key={item.minutes} className="bucket" onClick={() => setBucket(item.minutes)}>
-                    <strong>≤ {item.minutes} min</strong>
-                    <span>{item.count} things</span>
-                    <b>›</b>
-                  </button>
-                ))}
-              </div>
+              {findLoading ? (
+                <p style={{ opacity: 0.6 }}>Finding nearby…</p>
+              ) : findError ? (
+                <p style={{ opacity: 0.6 }}>Couldn’t load nearby items. Check connection and retry.</p>
+              ) : (
+                <div className="bucketList">
+                  {BANDS.map((minutes) => (
+                    <button key={minutes} className="bucket" onClick={() => setBucket(minutes)}>
+                      <strong>about ≤{minutes} min away</strong>
+                      <span>{bucketCounts[minutes] || 0} things</span>
+                      <b>›</b>
+                    </button>
+                  ))}
+                </div>
+              )}
+              {!findLoading && !findError && findItems.length === 0 && (
+                <p style={{ marginTop: 24, opacity: 0.7, lineHeight: 1.4 }}>
+                  Nothing nearby yet — be the first to give something away
+                </p>
+              )}
+              {!finderLoc && !findLoading && findItems.length > 0 && (
+                <p style={{ marginTop: 16, opacity: 0.55, fontSize: 13 }}>
+                  Location unavailable — showing all items together (about ≤30 min away).
+                </p>
+              )}
             </>
           )}
 
           {bucket && !selected && (
             <>
               <button className="back" onClick={() => setBucket(null)}>‹ Near you</button>
-              <div className="eyebrow">≤ {bucket} MINUTES</div>
+              <div className="eyebrow">about ≤{bucket} MINUTES AWAY</div>
               <h1>Free nearby.</h1>
-              <div className="itemGrid">
-                {demoItems.filter((item) => item.minutes <= bucket).map((item) => (
-                  <button className="itemCard" key={item.id} onClick={() => setSelected(item)}>
-                    <div className="placeholder">{item.emoji}</div>
-                    <div><strong>{item.label}</strong><span>{item.minutes} min</span></div>
-                  </button>
-                ))}
-              </div>
+              {findLoading ? (
+                <p style={{ opacity: 0.6 }}>Loading…</p>
+              ) : itemsForBucket.length === 0 ? (
+                <p style={{ marginTop: 24, opacity: 0.7, lineHeight: 1.4 }}>
+                  Nothing nearby yet — be the first to give something away
+                </p>
+              ) : (
+                <div className="itemGrid">
+                  {itemsForBucket.map((item) => (
+                    <button className="itemCard" key={item.id} onClick={() => setSelected(item)}>
+                      <div
+                        style={{
+                          aspectRatio: '1 / 1',
+                          borderRadius: 20,
+                          background: '#e6e2d9',
+                          overflow: 'hidden',
+                        }}
+                      >
+                        <img
+                          src={item.image_url}
+                          alt="Giveaway item"
+                          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                        />
+                      </div>
+                      <div><span>about ≤{item._band} min away</span></div>
+                    </button>
+                  ))}
+                </div>
+              )}
             </>
           )}
 
           {selected && (
             <>
               <button className="back" onClick={() => { setSelected(null); setClaimed(false); }}>‹ Back</button>
-              <div className="heroItem">{selected.emoji}</div>
+              <div className="heroItem" style={{ overflow: 'hidden' }}>
+                <img src={selected.image_url} alt="Giveaway item" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              </div>
               <div className="itemDetail">
-                <div className="eyebrow">{selected.minutes} MIN AWAY</div>
-                <h1>{selected.label}</h1>
+                <div className="eyebrow">about ≤{selected._band} MIN AWAY</div>
                 <div className="approxMap"><span>Approximate location</span><div className="mapDot" /></div>
+                <p style={{ opacity: 0.6, fontSize: 13, margin: '8px 0 16px' }}>
+                  about ≤{selected._band} min away (approx distance, not a routed ETA)
+                </p>
+                {selected.pickup_note ? <p style={{ opacity: 0.75 }}>{selected.pickup_note}</p> : null}
                 <button className={claimed ? 'claim claimed' : 'claim'} onClick={() => setClaimed(true)}>
                   {claimed ? 'CLAIMED' : 'CLAIM'}
                 </button>
