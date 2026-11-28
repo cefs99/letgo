@@ -91,6 +91,8 @@ export default function Home() {
   const [wanterMeta, setWanterMeta] = useState({ isGiver: false, isClaimer: false });
   const [withdrawPendingId, setWithdrawPendingId] = useState(null);
   const [withdrawError, setWithdrawError] = useState(null);
+  const [unclaimPending, setUnclaimPending] = useState(false);
+  const [unclaimError, setUnclaimError] = useState(null);
 
   async function loadFind() {
     setFindLoading(true);
@@ -484,6 +486,49 @@ export default function Home() {
     }
   }
 
+  async function handleUnclaim() {
+    if (!selected) return;
+    const claimerId = sessionId ?? (typeof window !== 'undefined' ? localStorage.getItem('letgo.sessionId') : null);
+    if (!claimerId) {
+      setUnclaimError('Still preparing your session — try again.');
+      return;
+    }
+    setUnclaimPending(true);
+    setUnclaimError(null);
+    try {
+      const res = await fetch(`/api/items/${selected.id}/unclaim`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ claimer_session_id: claimerId }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (json.status === 'unclaimed') {
+        setSelected((cur) => (cur ? { ...cur, status: 'AVAILABLE' } : cur));
+        setClaimed(false);
+        setClaimResult(null);
+        setClaimError(null);
+        setFindItems((cur) => cur.map((it) => (it.id === selected.id ? { ...it, status: 'AVAILABLE' } : it)));
+        setWanterMeta((m) => ({ ...m, isClaimer: false }));
+        setWantCount(0);
+        setHasWanted(false);
+      } else if (json.status === 'not_claimer') {
+        setUnclaimError('Only the claimer can release this claim.');
+      } else if (json.status === 'invalid_transition') {
+        setUnclaimError('Only a CLAIMED item can be unclaimed.');
+      } else if (json.status === 'not_found') {
+        setUnclaimError('Item not found.');
+      } else {
+        setUnclaimError(json.error || 'Could not unclaim.');
+      }
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.warn('[unclaim] failed', err?.message ?? err);
+      setUnclaimError(err?.message ?? 'Could not unclaim.');
+    } finally {
+      setUnclaimPending(false);
+    }
+  }
+
   return (
     <main className="appShell">
       {tab === 'give' ? (
@@ -785,7 +830,16 @@ export default function Home() {
                   </button>
                 ) : selected.status === 'CLAIMED' ? (
                   <>
-                    {!wanterMeta.isGiver && !wanterMeta.isClaimer ? (
+                    {wanterMeta.isClaimer ? (
+                      <button
+                        className="claim"
+                        onClick={handleUnclaim}
+                        disabled={unclaimPending}
+                        style={{ background: '#111' }}
+                      >
+                        {unclaimPending ? 'Releasing…' : 'UNCLAIM'}
+                      </button>
+                    ) : !wanterMeta.isGiver && !wanterMeta.isClaimer ? (
                       <button
                         className={hasWanted ? 'claim claimed' : 'claim'}
                         onClick={handleWant}
@@ -800,6 +854,7 @@ export default function Home() {
                     </p>
                     {wanterMeta.isGiver ? <p style={{ fontSize: 12, opacity: 0.55, textAlign: 'center' }}>You gave this away — others can Want it.</p> : null}
                     {wanterMeta.isClaimer ? <p style={{ fontSize: 12, opacity: 0.55, textAlign: 'center' }}>You claimed this — waiting for pickup.</p> : null}
+                    {unclaimError ? <p className="claimNote" style={{ opacity: 0.7 }}>{unclaimError}</p> : null}
                   </>
                 ) : null}
                 {claimResult === 'claimed' && selected.status !== 'CLAIMED' ? <p className="claimNote">It’s yours for now. Pickup details come next.</p> : null}
