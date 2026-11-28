@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { useSessionId } from '../components/AnonAuthProvider';
 import { createClient } from '../lib/supabase/client';
 import { uuid } from '../lib/uuid';
+import { coarsenPosition } from '../lib/location';
 
 const buckets = [
   { minutes: 5, count: 18 },
@@ -56,7 +57,7 @@ export default function Home() {
     event.target.value = '';
 
     // Geolocation in parallel — never blocks the strip, never shown in UI.
-    // Prompt 5 will coarsen these; for now we store raw coords in approx_*.
+    // Coarsened before storage (location-privacy: 3 decimals ~100 m).
     const geoPromise = getPosition();
 
     // Background upload + insert — UI is already updated, item becomes AVAILABLE
@@ -89,17 +90,20 @@ export default function Home() {
         data: { publicUrl },
       } = supabase.storage.from('item-photos').getPublicUrl(storagePath);
 
-      // NOTE: approx_lat/approx_lon hold raw coords until Prompt 5 coarsens them.
-      // We never render them in the UI. When geolocation is denied they stay null
-      // and the item still publishes (see 002_allow_null_coords.sql).
+      // Location-privacy: coarsen to 100 m BEFORE storage. Only the coarsened
+      // point is ever stored/returned; exact coords are never persisted or
+      // exposed. When geolocation is denied they stay null and the item still
+      // publishes (see 002_allow_null_coords.sql).
+      const coarse = coarsenPosition(geo);
       const { error: insertError } = await supabase.from('items').insert([
         {
           owner_session_id: resolvedOwnerId,
           image_url: publicUrl,
-          approx_lat: geo?.lat ?? null,
-          approx_lon: geo?.lon ?? null,
+          approx_lat: coarse.lat,
+          approx_lon: coarse.lon,
           status: 'AVAILABLE',
           // pickup_note stays null, ai_metadata stays null — no AI in this prompt
+          // No field exposes exact coordinates to other users (V0 has no exact pickup).
         },
       ]);
 
