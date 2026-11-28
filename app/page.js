@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { useSessionId } from '../components/AnonAuthProvider';
+import { createClient } from '../lib/supabase/client';
 
 const buckets = [
   { minutes: 5, count: 18 },
@@ -19,6 +20,20 @@ const demoItems = [
   { id: 6, label: 'Desk', minutes: 5, emoji: '🗄️' }
 ];
 
+function getPosition() {
+  return new Promise((resolve) => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      resolve(null);
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve({ lat: pos.coords.latitude, lon: pos.coords.longitude }),
+      () => resolve(null),
+      { enableHighAccuracy: false, timeout: 8000, maximumAge: 0 },
+    );
+  });
+}
+
 export default function Home() {
   const inputRef = useRef(null);
   const sessionId = useSessionId();
@@ -28,13 +43,76 @@ export default function Home() {
   const [selected, setSelected] = useState(null);
   const [claimed, setClaimed] = useState(false);
 
-  function capture(event) {
+  async function capture(event) {
     const file = event.target.files?.[0];
     if (!file) return;
-    const url = URL.createObjectURL(file);
-    // owner_session_id is the anonymous Supabase auth user id (V0 session id)
-    setPhotos((current) => [{ url, id: crypto.randomUUID(), owner_session_id: sessionId }, ...current]);
+    const localUrl = URL.createObjectURL(file);
+    const tempId = crypto.randomUUID();
+    // Owner id is the anonymous Supabase auth user id (V0 session id).
+    const ownerId = sessionId ?? (typeof window !== 'undefined' ? localStorage.getItem('letgo.sessionId') : null) ?? 'pending-session';
+    // Show photo immediately in the recent strip — publishing must not wait for AI.
+    setPhotos((current) => [{ url: localUrl, id: tempId, status: 'uploading', owner_session_id: ownerId }, ...current]);
     event.target.value = '';
+
+    // Geolocation in parallel — never blocks the strip, never shown in UI.
+    // Prompt 5 will coarsen these; for now we store raw coords in approx_*.
+    const geoPromise = getPosition();
+
+    // Background upload + insert — UI is already updated, item becomes AVAILABLE
+    // as soon as this finishes.
+    try {
+      const geo = await geoPromise;
+      const supabase = createClient();
+
+      // Re-read the actual anon id in case sessionId raced (fallback to storage)
+      let resolvedOwnerId = ownerId;
+      if (ownerId === 'pending-session') {
+        try {
+          const {
+            data: { session },
+          } = await supabase.auth.getSession();
+          if (session?.user?.id) resolvedOwnerId = session.user.id;
+        } catch {}
+      }
+
+      const ext = (file.type.split('/')[1] || 'jpg').split(';')[0].replace(/[^a-z0-9]/gi, '') || 'jpg';
+      const storagePath = `${resolvedOwnerId}/${tempId}.${ext}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from('item-photos')
+        .upload(storagePath, file, { upsert: false, contentType: file.type || 'image/jpeg' });
+
+      if (uploadError) throw uploadError;
+
+      const {
+        data: { publicUrl },
+      } = supabase.storage.from('item-photos').getPublicUrl(storagePath);
+
+      // NOTE: approx_lat/approx_lon hold raw coords until Prompt 5 coarsens them.
+      // We never render them in the UI. When geolocation is denied they stay null
+      // and the item still publishes (see 002_allow_null_coords.sql).
+      const { error: insertError } = await supabase.from('items').insert([
+        {
+          owner_session_id: resolvedOwnerId,
+          image_url: publicUrl,
+          approx_lat: geo?.lat ?? null,
+          approx_lon: geo?.lon ?? null,
+          status: 'AVAILABLE',
+          // pickup_note stays null, ai_metadata stays null — no AI in this prompt
+        },
+      ]);
+
+      if (insertError) throw insertError;
+
+      setPhotos((current) =>
+        current.map((p) => (p.id === tempId ? { ...p, url: publicUrl, status: 'available', owner_session_id: resolvedOwnerId } : p)),
+      );
+    } catch (err) {
+      // Upload/insert failed — keep the photo visible and mark failed, but never show coords.
+      // eslint-disable-next-line no-console
+      console.warn('[give] publish failed', err?.message ?? err);
+      setPhotos((current) => current.map((p) => (p.id === tempId ? { ...p, status: 'failed', error: err?.message ?? String(err) } : p)));
+    }
   }
 
   function showFind() {
