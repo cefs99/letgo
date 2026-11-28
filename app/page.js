@@ -792,7 +792,6 @@ export default function Home() {
                 <p style={{ opacity: 0.6, fontSize: 13, margin: '8px 0 16px' }}>
                   about ≤{selected._band} min away (approx distance, not a routed ETA)
                 </p>
-                <p style={{ opacity: 0.5, fontSize: 12, margin: '0 0 12px' }}>Status: {selected.status ?? (claimed ? 'CLAIMED' : 'AVAILABLE')}</p>
                 {selected.status === 'CLAIMED' ? (
                   <span style={{ display: 'inline-block', background: '#111', color: '#fff', fontSize: 11, fontWeight: 800, letterSpacing: 0.6, padding: '5px 10px', borderRadius: 999, marginBottom: 12 }}>
                     Claimed

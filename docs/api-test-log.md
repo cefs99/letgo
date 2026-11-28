@@ -75,3 +75,66 @@ New ID 4b27ce25 differs from old b94ad9ea and image differs
 PASS: new row different id/image
 
 === ALL DONE ===
+=== Owner/Devices (distinct ids) ===
+D1(OWNER): 7682a4b2… D2: 6a57e534… D3: cdeddb5b…
+Coords: D1 37.683/-121.799 D2 37.687/-121.802 D3 37.679/-121.795
+204
+204
+items content-range: */0
+claims content-range: */0
+wants content-range: */0
+
+=== (g1) Device1 gives Item 1 ===
+Upload HTTP 200
+{"Key":"item-photos/7682a4b2-c23f-4051-b4aa-9ff62053475b/2a4d1c6a-0a1a-4084-a8b3-bd0cff151a84.jpeg","Id":"3dc67cb1-994d-407a-b541-5e17d8f2ea56","version":"5eba4fa8-3967-45ff-bdf5-af1c1fab7b09"}
+PASS: g1 upload 200
+Insert HTTP 201
+[{"id":"8c4443d3-ef5c-4083-8add-22712ff99432","owner_session_id":"7682a4b2-c23f-4051-b4aa-9ff62053475b","image_url":"https://ktrxuojylsvrshkllqnt.supabase.co/storage/v1/object/public/item-photos/7682a4b2-c23f-4051-b4aa-9ff62053475b/2a4d1c6a-0a1a-4084-a8b3-bd0cff151a84.jpeg","created_at":"2026-11-28T21:19:56.095965+00:00","approx_lat":37.683,"approx_lon":-121.799,"pickup_note":null,"status":"AVAILABLE","ai_metadata":null}]
+PASS: g1 items 1 AVAILABLE
+
+=== (g2) Device2 claims Item1 ===
+HTTP 200
+{"status":"claimed","item_id":"8c4443d3-ef5c-4083-8add-22712ff99432","claim_id":"87894c17-d512-4b9b-ab2f-80e99f1372cc"}
+PASS: g2 claimed
+
+=== (g3) Device3 tries to claim Item1 ===
+HTTP 200
+{"status":"already_claimed","item_id":"8c4443d3-ef5c-4083-8add-22712ff99432"}
+PASS: g3 already_claimed
+Status CLAIMED claimed by 6a57e534
+PASS: g3 still CLAIMED by D2
+
+=== (g4) Device3 Want (x2) ===
+Want1 HTTP 200
+{"status":"wanted","item_id":"8c4443d3-ef5c-4083-8add-22712ff99432","want_count":1}
+W1 wanted 1
+PASS: g4 want 1
+Want2 HTTP 200
+{"status":"already_wanted","item_id":"8c4443d3-ef5c-4083-8add-22712ff99432","want_count":1}
+W2 already_wanted 1
+Wants DB count 1
+PASS: g4 second want already_wanted count 1
+
+=== (g5) Device2 unclaims ===
+Unclaim HTTP 200
+{"status":"unclaimed","item_id":"8c4443d3-ef5c-4083-8add-22712ff99432"}
+PASS: g5 unclaimed
+After unclaim status AVAILABLE
+Claims after unclaim (D2): [{"status":"CANCELLED","claimer_session_id":"6a57e534-68e5-4de8-a98e-37f0b19f95d0"}]
+PASS: g5 AVAILABLE and claim CANCELLED
+
+=== (g6) Device3 claims Item1 again ===
+HTTP 200
+{"status":"claimed","item_id":"8c4443d3-ef5c-4083-8add-22712ff99432","claim_id":"18f2a119-5b01-4833-b3a2-23babaff4260"}
+PASS: g6 reclaim claimed
+
+=== (h) OWNER picked up ===
+Pickup HTTP 200
+{"status":"picked_up","item_id":"8c4443d3-ef5c-4083-8add-22712ff99432"}
+PASS: h picked_up
+Find count 0 find=[]
+PASS: h Find 0 after PICKED_UP
+Final items 1 claims 2 wants 1
+PASS: final items 1
+
+=== MULTI DONE ===
