@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { useSessionId } from '../components/AnonAuthProvider';
 import { createClient } from '../lib/supabase/client';
+import { uuid } from '../lib/uuid';
 
 const buckets = [
   { minutes: 5, count: 18 },
@@ -47,7 +48,7 @@ export default function Home() {
     const file = event.target.files?.[0];
     if (!file) return;
     const localUrl = URL.createObjectURL(file);
-    const tempId = crypto.randomUUID();
+    const tempId = uuid();
     // Owner id is the anonymous Supabase auth user id (V0 session id).
     const ownerId = sessionId ?? (typeof window !== 'undefined' ? localStorage.getItem('letgo.sessionId') : null) ?? 'pending-session';
     // Show photo immediately in the recent strip — publishing must not wait for AI.
