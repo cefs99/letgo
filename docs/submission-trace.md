@@ -1,0 +1,51 @@
+# LetGo submission trace (compiled from docs/prompt-trace.md)
+
+Budget: **$10.00 Meta Model API credits (hard cap)**. App runtime model for all prompts: `muse-ember-1.0`. CLI costs in the trace are `no_allowance`/`null` (tokens only), so every prompt shows `$0.00 reported` and the running total stays `$0.00`.
+
+## CLI prompt log (docs/prompt-trace.md)
+
+| # | Prompt (summary) | Model | Input | Output | Cost |
+|---|---|---|---|---|---|
+| 1 | Merge PR #2 (V0 mobile Give → Find → Claim shell, feat/v0-mobile-shell); create docs/prompt-trace.md | muse-ember-1.0 | 4083743 | 22735 | $0.00 reported |
+| 2 | Supabase setup: install @supabase/supabase-js + @supabase/ssr; lib/supabase/client.js + server.js; .env.local.example + .env.local | muse-ember-1.0 | 1652863 | 19545 | $0.00 reported |
+| 3 | V0 schema migration supabase/migrations/001_v0_schema.sql (items + claims + constraints + storage bucket + RLS) | muse-ember-1.0 | 2078251 | 15692 | $0.00 reported |
+| 4 | Supabase Auth anonymous sign-in (components/AnonAuthProvider.js + lib/supabase/session.js) | muse-ember-1.0 | 3685307 | 11189 | $0.00 reported |
+| 5 | Replace mock capture with real Give flow (geolocation + background item-photos upload + items AVAILABLE insert) | muse-ember-1.0 | 2422831 | 8639 | $0.00 reported |
+| 6 | Fix-up: replace crypto.randomUUID with secure-context-safe uuid helper (lib/uuid.js) | muse-ember-1.0 | 2488457 | 3366 | $0.00 reported |
+| 7 | Location-privacy: coarsen approx_lat/approx_lon to 3 decimals (100 m) in lib/location.js | muse-ember-1.0 | 3231666 | 3676 | $0.00 reported |
+| 8 | Replace mock Find with live data (Supabase AVAILABLE query, haversine approx bands, live counts, about labels, empty state) | muse-ember-1.0 | 4189740 | 8870 | $0.00 reported |
+| 9 | Wire real claim: atomic Postgres claim_item with FOR UPDATE row lock, POST /api/items/[id]/claim | muse-ember-1.0 | 5098578 | 9089 | $0.00 reported |
+| 10 | Finish lifecycle: giver-only CLAIMED→PICKED_UP via picked_up_item RPC + POST /api/items/[id]/picked-up | muse-ember-1.0 | 4303906 | 6825 | $0.00 reported |
+| 11 | PWA + iPhone polish (manifest, icons, viewport/theme-color, human permission messages; no SW) | muse-ember-1.0 | 10747963 | 14469 | $0.00 reported |
+| 12 | Ember capability probes (server-only POST /chat/completions, text + image OpenAI parts, logs status/tokens, docs/ember-capabilities.md) | muse-ember-1.0 | 6874944 | 12453 | $0.00 reported |
+| 13 | AI enrichment (fire-and-forget POST /api/items/[id]/enrich, muse-ember image JSON, normalized store to ai_metadata, non-blocking) | muse-ember-1.0 | 12904588 | 21861 | $0.00 reported |
+| 14 | E2E checklist (docs/e2e-checklist.md, five criteria, seed/reset guidance, two-device run notes) | muse-ember-1.0 | 10594903 | 15054 | $0.00 reported |
+| 15 | Keep CLAIMED visible in Find + Want signal (005_wants.sql, want_item RPC, POST/GET /want, badge/dimmed) | muse-ember-1.0 | 10022912 | 11292 | $0.00 reported |
+| 16 | Fix CLAIMED RLS visibility (006_items_read_claimed.sql: AVAILABLE+CLAIMED SELECT, PICKED_UP hidden) | muse-ember-1.0 | 3512394 | 2164 | $0.00 reported |
+| 17 | Giver WITHDRAW in Find (grid+detail, server owner check, delete row+photo, optimistic removal) | muse-ember-1.0 | 8045311 | 6831 | $0.00 reported |
+| 18 | Submission artifacts (demo-script 180s, compiled submission-trace) | muse-ember-1.0 | 3749339 | 3762 | $0.00 reported |
+
+**Totals (sum of the rows above, calculated from the trace log — do not invent):**
+
+- Input tokens: **99,687,696**
+- Output tokens: **197,512**
+- Total tokens: **99,885,208**
+- Cost: **$0.00 reported (CLI reports tokens only; muse usage = no_allowance, trace usage = null)**
+- Running total vs $10 budget: **$0.00 / $10.00 — within cap** (verified: `docs/prompt-trace.md` column “Running total” is `$0.00` for every row).
+
+Verification: `python3` sum of `docs/prompt-trace.md` rows 1–18 yields the totals above.
+
+## Ember API usage from the app (`docs/ember-capabilities.md` + route logs)
+
+All app-side calls use `https://api.meta.ai/v1/chat/completions`, model `muse-ember-1.0`, `Bearer $MODEL_API_KEY` (server-only). No key appears in the doc or logs (`git grep MODEL_API_KEY` returns only the placeholder).
+
+- **Probes (one-time, before enrichment):**
+  - Text probe (`wooden chair` → `furniture`): HTTP 200, `finish_reason: stop`, **26 prompt / 162 completion = 188 total** (151 reasoning).
+  - Image probe (1×1 red PNG `image_url`, red pixel → `Red`): HTTP 200, `finish_reason: stop`, **22 prompt / 1844 completion = 1866 total** (1834 reasoning).
+  - Probe total: **48 in / 2006 out = 2054 tokens**. Reasoning dominates (see `docs/ember-capabilities.md`).
+
+- **Enrichment (`POST /api/items/[id]/enrich`, fire-and-forget from Give):**
+  - Per-item: one `POST /chat/completions` with `temperature:0`, image part + compact JSON prompt. Exact token counts are **per-call variable** (depend on photo + reasoning) and are logged server-side as `[enrich] success` `usage` in `npm run start` output — **not aggregated in `docs/prompt-trace.md`**, so a single total is **unknown** without re-querying those logs. Mark as **unknown** here.
+  - No key → skipped, no API cost; timeout/non-200/invalid JSON → logged server-side, `ai_metadata` left empty (no diff in output tokens). No cost for failures.
+
+**Compiled cost note:** Probe cost is a few cents of tokens; enrichment is the same order per item (≥1.8k completion tokens observed for a 22-prompt image probe). No additional model calls beyond `muse-ember-1.0` were made; no chat interface was built.
