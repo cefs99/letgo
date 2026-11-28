@@ -63,6 +63,9 @@ export default function Home() {
   const [bucket, setBucket] = useState(null);
   const [selected, setSelected] = useState(null);
   const [claimed, setClaimed] = useState(false);
+  const [claimPending, setClaimPending] = useState(false);
+  const [claimResult, setClaimResult] = useState(null);
+  const [claimError, setClaimError] = useState(null);
   const [findItems, setFindItems] = useState([]);
   const [findLoading, setFindLoading] = useState(false);
   const [findError, setFindError] = useState(null);
@@ -206,6 +209,51 @@ export default function Home() {
     setBucket(null);
     setSelected(null);
     setClaimed(false);
+    setClaimResult(null);
+    setClaimError(null);
+  }
+
+  async function handleClaim() {
+    if (!selected) return;
+    const claimerId = sessionId ?? (typeof window !== 'undefined' ? localStorage.getItem('letgo.sessionId') : null);
+    if (!claimerId) {
+      setClaimError('Still preparing your session — try again in a moment.');
+      return;
+    }
+    setClaimPending(true);
+    setClaimError(null);
+    setClaimResult(null);
+    try {
+      const res = await fetch(`/api/items/${selected.id}/claim`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ claimer_session_id: claimerId }),
+      });
+      const json = await res.json().catch(() => ({}));
+      // Server decides — client never flips to CLAIMED on its own.
+      if (json.status === 'claimed') {
+        setClaimed(true);
+        setClaimResult('claimed');
+        // Item is no longer AVAILABLE — drop it from the finder inventory locally.
+        setFindItems((cur) => cur.filter((it) => it.id !== selected.id));
+      } else if (json.status === 'already_claimed') {
+        setClaimed(false);
+        setClaimResult('already_claimed');
+        setClaimError('Already claimed — someone grabbed it first.');
+        setFindItems((cur) => cur.filter((it) => it.id !== selected.id));
+      } else if (json.status === 'not_found') {
+        setClaimError('Item not found — it may have been removed.');
+        setFindItems((cur) => cur.filter((it) => it.id !== selected.id));
+      } else {
+        setClaimError(json.error || 'Claim failed — try again.');
+      }
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.warn('[claim] failed', err?.message ?? err);
+      setClaimError(err?.message ?? 'Claim failed. Check connection and retry.');
+    } finally {
+      setClaimPending(false);
+    }
   }
 
   return (
@@ -313,7 +361,7 @@ export default function Home() {
 
           {selected && (
             <>
-              <button className="back" onClick={() => { setSelected(null); setClaimed(false); }}>‹ Back</button>
+              <button className="back" onClick={() => { setSelected(null); setClaimed(false); setClaimResult(null); setClaimError(null); }}>‹ Back</button>
               <div className="heroItem" style={{ overflow: 'hidden' }}>
                 <img src={selected.image_url} alt="Giveaway item" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               </div>
@@ -323,11 +371,22 @@ export default function Home() {
                 <p style={{ opacity: 0.6, fontSize: 13, margin: '8px 0 16px' }}>
                   about ≤{selected._band} min away (approx distance, not a routed ETA)
                 </p>
+                <p style={{ opacity: 0.5, fontSize: 12, margin: '0 0 12px' }}>Status: {selected.status ?? (claimed ? 'CLAIMED' : 'AVAILABLE')}</p>
                 {selected.pickup_note ? <p style={{ opacity: 0.75 }}>{selected.pickup_note}</p> : null}
-                <button className={claimed ? 'claim claimed' : 'claim'} onClick={() => setClaimed(true)}>
-                  {claimed ? 'CLAIMED' : 'CLAIM'}
+                <button
+                  className={claimed ? 'claim claimed' : 'claim'}
+                  onClick={handleClaim}
+                  disabled={claimPending || claimed}
+                >
+                  {claimPending ? 'Claiming…' : claimed ? 'CLAIMED' : 'CLAIM'}
                 </button>
-                {claimed && <p className="claimNote">It’s yours for now. Pickup details come next.</p>}
+                {claimResult === 'claimed' && <p className="claimNote">It’s yours for now. Pickup details come next.</p>}
+                {claimResult === 'already_claimed' && (
+                  <p className="claimNote" style={{ color: '#8a0000' }}>
+                    {claimError || 'Already claimed — someone grabbed it first.'}
+                  </p>
+                )}
+                {claimResult == null && claimError ? <p className="claimNote" style={{ opacity: 0.7 }}>{claimError}</p> : null}
               </div>
             </>
           )}
