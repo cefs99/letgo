@@ -89,6 +89,8 @@ export default function Home() {
   const [hasWanted, setHasWanted] = useState(false);
   const [wantPending, setWantPending] = useState(false);
   const [wanterMeta, setWanterMeta] = useState({ isGiver: false, isClaimer: false });
+  const [withdrawPendingId, setWithdrawPendingId] = useState(null);
+  const [withdrawError, setWithdrawError] = useState(null);
 
   async function loadFind() {
     setFindLoading(true);
@@ -437,6 +439,51 @@ export default function Home() {
     }
   }
 
+  async function handleWithdraw(itemId) {
+    const ownerId = sessionId ?? (typeof window !== 'undefined' ? localStorage.getItem('letgo.sessionId') : null);
+    if (!ownerId) {
+      setWithdrawError('Still preparing your session — try again.');
+      return;
+    }
+    setWithdrawPendingId(itemId);
+    setWithdrawError(null);
+    try {
+      const res = await fetch(`/api/items/${itemId}/withdraw`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ owner_session_id: ownerId }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (json.status === 'withdrawn') {
+        // Optimistic removal from Find; row + photo deleted server-side.
+        setFindItems((cur) => cur.filter((it) => it.id !== itemId));
+        if (selected?.id === itemId) {
+          setSelected(null);
+          setClaimed(false);
+          setClaimResult(null);
+          setClaimError(null);
+          setWantCount(0);
+          setHasWanted(false);
+        }
+      } else if (json.status === 'not_owner') {
+        setWithdrawError('Only the giver can withdraw this item.');
+      } else if (json.status === 'invalid_transition') {
+        setWithdrawError('Only an AVAILABLE item can be withdrawn.');
+      } else if (json.status === 'not_found') {
+        setWithdrawError('Item not found — it may have been removed.');
+        setFindItems((cur) => cur.filter((it) => it.id !== itemId));
+      } else {
+        setWithdrawError(json.error || 'Could not withdraw the item.');
+      }
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.warn('[withdraw] failed', err?.message ?? err);
+      setWithdrawError(err?.message ?? 'Could not withdraw the item.');
+    } finally {
+      setWithdrawPendingId(null);
+    }
+  }
+
   return (
     <main className="appShell">
       {tab === 'give' ? (
@@ -585,53 +632,101 @@ export default function Home() {
                 <div className="itemGrid">
                   {itemsForBucket.map((item) => {
                     const isClaimed = item.status === 'CLAIMED';
+                    const isOwnAvailable = item.owner_session_id === sessionId && item.status === 'AVAILABLE';
                     return (
-                      <button
-                        className="itemCard"
-                        key={item.id}
-                        onClick={() => setSelected(item)}
-                        style={isClaimed ? { opacity: 0.72, position: 'relative' } : undefined}
-                      >
-                        <div
+                      <div key={item.id} className="itemCard" style={{ position: 'relative' }}>
+                        <button
+                          onClick={() => setSelected(item)}
                           style={{
-                            aspectRatio: '1 / 1',
-                            borderRadius: 20,
-                            background: '#e6e2d9',
-                            overflow: 'hidden',
-                            position: 'relative',
+                            padding: 0,
+                            border: 0,
+                            background: 'transparent',
+                            textAlign: 'left',
+                            width: '100%',
+                            cursor: 'pointer',
+                            opacity: isClaimed ? 0.72 : 1,
                           }}
                         >
-                          <img
-                            src={item.image_url}
-                            alt="Giveaway item"
-                            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                          />
-                          {isClaimed ? (
-                            <span
-                              style={{
-                                position: 'absolute',
-                                top: 8,
-                                left: 8,
-                                background: '#111',
-                                color: '#fff',
-                                fontSize: 11,
-                                fontWeight: 800,
-                                letterSpacing: 0.6,
-                                padding: '4px 8px',
-                                borderRadius: 999,
-                              }}
-                            >
-                              Claimed
-                            </span>
-                          ) : null}
-                        </div>
-                        <div><span>about ≤{item._band} min away</span></div>
-                        {isClaimed ? <div style={{ fontSize: 11, opacity: 0.6 }}>Claimed — tap to show Want</div> : null}
-                      </button>
+                          <div
+                            style={{
+                              aspectRatio: '1 / 1',
+                              borderRadius: 20,
+                              background: '#e6e2d9',
+                              overflow: 'hidden',
+                              position: 'relative',
+                            }}
+                          >
+                            <img
+                              src={item.image_url}
+                              alt="Giveaway item"
+                              style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                            />
+                            {isClaimed ? (
+                              <span
+                                style={{
+                                  position: 'absolute',
+                                  top: 8,
+                                  left: 8,
+                                  background: '#111',
+                                  color: '#fff',
+                                  fontSize: 11,
+                                  fontWeight: 800,
+                                  letterSpacing: 0.6,
+                                  padding: '4px 8px',
+                                  borderRadius: 999,
+                                }}
+                              >
+                                Claimed
+                              </span>
+                            ) : null}
+                            {isOwnAvailable ? (
+                              <span
+                                style={{
+                                  position: 'absolute',
+                                  top: 8,
+                                  right: 8,
+                                  background: 'rgba(255,255,255,0.92)',
+                                  color: '#111',
+                                  fontSize: 11,
+                                  fontWeight: 800,
+                                  padding: '4px 8px',
+                                  borderRadius: 999,
+                                }}
+                              >
+                                Yours
+                              </span>
+                            ) : null}
+                          </div>
+                          <div style={{ padding: '8px 3px 0' }}><span>about ≤{item._band} min away</span></div>
+                          {isClaimed ? <div style={{ fontSize: 11, opacity: 0.6, padding: '0 3px 8px' }}>Claimed — tap to show Want</div> : null}
+                        </button>
+                        {isOwnAvailable ? (
+                          <button
+                            onClick={() => handleWithdraw(item.id)}
+                            disabled={withdrawPendingId === item.id}
+                            style={{
+                              marginTop: 6,
+                              width: '100%',
+                              border: '1px solid rgba(0,0,0,0.12)',
+                              background: withdrawPendingId === item.id ? 'rgba(0,0,0,0.08)' : '#111',
+                              color: withdrawPendingId === item.id ? 'rgba(0,0,0,0.5)' : '#fff',
+                              fontWeight: 800,
+                              fontSize: 12,
+                              letterSpacing: 0.6,
+                              padding: '9px 0',
+                              borderRadius: 12,
+                              cursor: withdrawPendingId === item.id ? 'default' : 'pointer',
+                            }}
+                          >
+                            {withdrawPendingId === item.id ? 'Withdrawing…' : 'WITHDRAW'}
+                          </button>
+                        ) : null}
+                      </div>
                     );
                   })}
                 </div>
               )}
+              {withdrawError ? <p style={{ marginTop: 12, opacity: 0.7, fontSize: 13 }}>{withdrawError}</p> : null}
             </>
           )}
 
@@ -671,7 +766,16 @@ export default function Home() {
                   </div>
                 ) : null}
                 {selected.pickup_note ? <p style={{ opacity: 0.75 }}>{selected.pickup_note}</p> : null}
-                {selected.status === 'AVAILABLE' ? (
+                {selected.status === 'AVAILABLE' && selected.owner_session_id === sessionId ? (
+                  <button
+                    className="claim"
+                    onClick={() => handleWithdraw(selected.id)}
+                    disabled={withdrawPendingId === selected.id}
+                    style={{ background: '#111' }}
+                  >
+                    {withdrawPendingId === selected.id ? 'Withdrawing…' : 'WITHDRAW'}
+                  </button>
+                ) : selected.status === 'AVAILABLE' ? (
                   <button
                     className={claimed ? 'claim claimed' : 'claim'}
                     onClick={handleClaim}
