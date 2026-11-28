@@ -17,6 +17,13 @@ export async function POST(req, { params }) {
 
   const supabase = createAdminClient();
 
+  // Defense-in-depth owner check (DB function also enforces after 007).
+  // Never trust the client: compare the stored owner_session_id.
+  const ownerCheck = await supabase.from('items').select('owner_session_id').eq('id', id).maybeSingle();
+  if (ownerCheck.data && ownerCheck.data.owner_session_id === claimerSessionId) {
+    return NextResponse.json({ status: 'not_owner', item_id: id }, { status: 403 });
+  }
+
   const { data, error } = await supabase.rpc('claim_item', {
     p_item_id: id,
     p_claim_session_id: claimerSessionId,
@@ -40,6 +47,9 @@ export async function POST(req, { params }) {
   }
   if (result === 'already_claimed') {
     return NextResponse.json({ status: 'already_claimed', item_id: id }, { status: 200 });
+  }
+  if (result === 'not_owner') {
+    return NextResponse.json({ status: 'not_owner', item_id: id }, { status: 403 });
   }
   if (result === 'not_found') {
     return NextResponse.json({ status: 'not_found', item_id: id }, { status: 404 });
