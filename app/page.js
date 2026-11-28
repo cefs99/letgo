@@ -286,19 +286,31 @@ export default function Home() {
       // exposed. When geolocation is denied they stay null and the item still
       // publishes (see 002_allow_null_coords.sql).
       const coarse = coarsenPosition(geo);
-      const { error: insertError } = await supabase.from('items').insert([
-        {
-          owner_session_id: resolvedOwnerId,
-          image_url: publicUrl,
-          approx_lat: coarse.lat,
-          approx_lon: coarse.lon,
-          status: 'AVAILABLE',
-          // pickup_note stays null, ai_metadata stays null — no AI in this prompt
-          // No field exposes exact coordinates to other users (V0 has no exact pickup).
-        },
-      ]);
+      const { data: inserted, error: insertError } = await supabase
+        .from('items')
+        .insert([
+          {
+            owner_session_id: resolvedOwnerId,
+            image_url: publicUrl,
+            approx_lat: coarse.lat,
+            approx_lon: coarse.lon,
+            status: 'AVAILABLE',
+            // pickup_note stays null, ai_metadata stays null until enrich fills it
+            // No field exposes exact coordinates to other users (V0 has no exact pickup).
+          },
+        ])
+        .select('id')
+        .single();
 
       if (insertError) throw insertError;
+
+      // Fire-and-forget AI enrichment — publishing must never wait for it.
+      // Giver sees nothing on failure; item stays AVAILABLE with empty ai_metadata.
+      try {
+        fetch(`/api/items/${inserted.id}/enrich`, { method: 'POST' }).catch(() => {});
+      } catch {
+        // Intentionally silent — enrichment is non-blocking.
+      }
 
       setPhotos((current) =>
         current.map((p) => (p.id === tempId ? { ...p, url: publicUrl, status: 'available', owner_session_id: resolvedOwnerId } : p)),
@@ -540,12 +552,29 @@ export default function Home() {
                 <img src={selected.image_url} alt="Giveaway item" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
               </div>
               <div className="itemDetail">
+                {selected.ai_metadata?.title ? (
+                  <h1 style={{ fontSize: 24, margin: '0 0 6px', letterSpacing: -0.4 }}>
+                    {selected.ai_metadata.title}
+                  </h1>
+                ) : null}
                 <div className="eyebrow">about ≤{selected._band} MIN AWAY</div>
                 <div className="approxMap"><span>Approximate location</span><div className="mapDot" /></div>
                 <p style={{ opacity: 0.6, fontSize: 13, margin: '8px 0 16px' }}>
                   about ≤{selected._band} min away (approx distance, not a routed ETA)
                 </p>
                 <p style={{ opacity: 0.5, fontSize: 12, margin: '0 0 12px' }}>Status: {selected.status ?? (claimed ? 'CLAIMED' : 'AVAILABLE')}</p>
+                {selected.ai_metadata ? (
+                  <div style={{ marginBottom: 12 }}>
+                    <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'capitalize' }}>{selected.ai_metadata.category}</div>
+                    {Array.isArray(selected.ai_metadata.tags) && selected.ai_metadata.tags.length ? (
+                      <div style={{ marginTop: 6, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                        {selected.ai_metadata.tags.map((t, i) => (
+                          <span key={i} style={{ fontSize: 12, background: '#e6e2d9', padding: '4px 8px', borderRadius: 999 }}>{t}</span>
+                        ))}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
                 {selected.pickup_note ? <p style={{ opacity: 0.75 }}>{selected.pickup_note}</p> : null}
                 <button
                   className={claimed ? 'claim claimed' : 'claim'}
