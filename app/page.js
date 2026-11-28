@@ -70,6 +70,10 @@ export default function Home() {
   const [findLoading, setFindLoading] = useState(false);
   const [findError, setFindError] = useState(null);
   const [finderLoc, setFinderLoc] = useState(null);
+  const [myClaimed, setMyClaimed] = useState([]);
+  const [myLoading, setMyLoading] = useState(false);
+  const [pickupPendingId, setPickupPendingId] = useState(null);
+  const [pickupMessage, setPickupMessage] = useState(null);
 
   async function loadFind() {
     setFindLoading(true);
@@ -105,10 +109,78 @@ export default function Home() {
     }
   }
 
+  async function loadMyClaimed() {
+    if (!sessionId) {
+      setMyClaimed([]);
+      return;
+    }
+    setMyLoading(true);
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from('items')
+        .select('id,owner_session_id,image_url,created_at,status')
+        .eq('owner_session_id', sessionId)
+        .eq('status', 'CLAIMED')
+        .order('created_at', { ascending: false })
+        .limit(20);
+      if (error) throw error;
+      setMyClaimed(data || []);
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.warn('[give] my claimed load failed', err?.message ?? err);
+    } finally {
+      setMyLoading(false);
+    }
+  }
+
   useEffect(() => {
     if (tab === 'find') loadFind();
+    if (tab === 'give') loadMyClaimed();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
+
+  useEffect(() => {
+    if (sessionId && tab === 'give') loadMyClaimed();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sessionId, tab]);
+
+  async function handleMarkPickedUp(itemId) {
+    if (!sessionId) {
+      setPickupMessage('Still preparing your session — try again in a moment.');
+      return;
+    }
+    setPickupPendingId(itemId);
+    setPickupMessage(null);
+    try {
+      const res = await fetch(`/api/items/${itemId}/picked-up`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ owner_session_id: sessionId }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (json.status === 'picked_up') {
+        setMyClaimed((cur) => cur.filter((it) => it.id !== itemId));
+        setPickupMessage('Marked as picked up — it has left inventory.');
+        // Also ensure Find never shows it (it never queried beyond AVAILABLE).
+        setFindItems((cur) => cur.filter((it) => it.id !== itemId));
+      } else if (json.status === 'not_owner') {
+        setPickupMessage('Only the giver can mark this as picked up.');
+      } else if (json.status === 'invalid_transition') {
+        setPickupMessage('Invalid transition — only a CLAIMED item can be marked picked up.');
+      } else if (json.status === 'not_found') {
+        setPickupMessage('Item not found.');
+      } else {
+        setPickupMessage(json.error || 'Could not mark as picked up.');
+      }
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.warn('[picked-up] failed', err?.message ?? err);
+      setPickupMessage(err?.message ?? 'Could not mark as picked up.');
+    } finally {
+      setPickupPendingId(null);
+    }
+  }
 
   const bucketCounts = useMemo(() => {
     const counts = {};
@@ -287,6 +359,58 @@ export default function Home() {
             <span />
           </button>
           <div className="captureStatus">{photos.length ? `${photos.length} item${photos.length === 1 ? '' : 's'} added` : 'No forms. No typing.'}</div>
+          {myLoading ? (
+            <p style={{ opacity: 0.6, fontSize: 13, marginTop: 12 }}>Checking pickups…</p>
+          ) : myClaimed.length > 0 ? (
+            <div style={{ width: '100%', maxWidth: 360, marginTop: 18, textAlign: 'left' }}>
+              <div style={{ fontSize: 12, letterSpacing: 2, fontWeight: 800, opacity: 0.55, marginBottom: 10 }}>PICKED UP? MARK IT DONE</div>
+              {myClaimed.map((it) => (
+                <div
+                  key={it.id}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 12,
+                    background: 'rgba(255,255,255,0.08)',
+                    border: '1px solid rgba(255,255,255,0.12)',
+                    borderRadius: 16,
+                    padding: 10,
+                    marginBottom: 10,
+                  }}
+                >
+                  <img
+                    src={it.image_url}
+                    alt="Claimed item"
+                    style={{ width: 52, height: 52, borderRadius: 12, objectFit: 'cover' }}
+                  />
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 13, fontWeight: 700 }}>Status: {it.status}</div>
+                    <div style={{ fontSize: 12, opacity: 0.6 }}>Claimed — waiting for pickup</div>
+                  </div>
+                  <button
+                    onClick={() => handleMarkPickedUp(it.id)}
+                    disabled={pickupPendingId === it.id}
+                    style={{
+                      border: 0,
+                      borderRadius: 999,
+                      background: pickupPendingId === it.id ? 'rgba(255,255,255,0.35)' : '#fff',
+                      color: '#111',
+                      fontWeight: 800,
+                      fontSize: 13,
+                      padding: '9px 14px',
+                      cursor: pickupPendingId === it.id ? 'default' : 'pointer',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {pickupPendingId === it.id ? '…' : 'Mark picked up'}
+                  </button>
+                </div>
+              ))}
+              {pickupMessage ? <p style={{ fontSize: 13, opacity: 0.85, marginTop: 6 }}>{pickupMessage}</p> : null}
+            </div>
+          ) : pickupMessage ? (
+            <p style={{ fontSize: 13, opacity: 0.85, marginTop: 10 }}>{pickupMessage}</p>
+          ) : null}
         </section>
       ) : (
         <section className="findScreen">
