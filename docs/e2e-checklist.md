@@ -7,10 +7,10 @@ Do not mark passed without that evidence. Screenshots: `npx playwright screensho
 ## Setup (do once)
 
 1. Ensure **Anonymous sign-ins** enabled (Dashboard → Auth → Providers → Anonymous). See `AnonAuthProvider` disabled banner if not.
-2. Run migrations in order in SQL Editor: `001_v0_schema.sql` → `002_allow_null_coords.sql` → `003_claim_function.sql` → `004_pickup_function.sql` (see `supabase/migrations/`).
+2. Run migrations in order in SQL Editor: `001_v0_schema.sql` → `002_allow_null_coords.sql` → `003_claim_function.sql` → `004_pickup_function.sql` → `005_wants.sql` (see `supabase/migrations/`).
 3. Ensure `item-photos` bucket is `public` and policies from `001` exist (Storage → item-photos).
 4. `MODEL_API_KEY` set in `.env.local` for the enrichment check (see `docs/ember-capabilities.md`); leave unset for the no-key check.
-5. Serve over HTTPS (Safari needs a secure context): `npm run build && npm run start -- -p 3000` then an HTTPS tunnel — `npx cloudflared tunnel --url http://localhost:3000` or `npx ngrok http 3000` — open the tunnel URL on both devices.
+5. Serve over HTTPS (Safari needs a secure context): `npm run build && npm run start -- -p 3000` then an HTTPS tunnel — `npx cloudflared tunnel --url http://localhost:3000` or `npx ngrok http 3000` — open the tunnel URL on both devices. Also `GET /api/items/<id>/want` and `POST /api/items/<id>/want` must be deployed (both are in this build).
 
 ## Step 1 — Giver posts a free item without typing
 
@@ -33,14 +33,15 @@ Do not mark passed without that evidence. Screenshots: `npx playwright screensho
 **Pass when:** B sees A’s item without refresh, counts match DB.
 **Fail if:** hardcoded `18/43/91/237` or demo emoji appear (`git grep -n "237\|demoItems"` should be empty).
 
-## Step 3 — Finder claims it and second claim is rejected
+## Step 3 — Finder claims it and second claim is rejected (claimed stays visible, Want appears)
 
 **Steps (expose race):**
-1. B → open item detail → tap **CLAIM** → `POST /api/items/<id>/claim` 200 `claimed` → UI shows `CLAIMED`, item disappears from bucket list (filtered from `findItems`). Evidence: screenshot `step3-b-claimed.jpg` + Table Editor `items.status=CLAIMED` and `claims` row (`claimer_session_id=B id`). Image `step3-b-claimed-row.png`.
-2. Back in B → refresh → find empty list (or empty state). In a **third** incognito window C, open Find → same item is gone. Evidence: `step3-c-empty.jpg`.
+1. B → open item detail → tap **CLAIM** → `POST /api/items/<id>/claim` 200 `claimed` → UI shows `CLAIMED` **and the row stays in Find** with a `Claimed` badge and no Claim button (grid dimmed). Evidence: screenshot `step3-b-claimed.jpg` + Table Editor `items.status=CLAIMED` and `claims` row (`claimer_session_id=B id`). Image `step3-b-claimed-row.png`.
+2. Back in B → refresh → item **still appears** in its band as Claimed (band counts include AVAILABLE+CLAIMED). In a **third** incognito window C, open Find → same Claimed item is visible with badge, not gone. Evidence: `step3-c-stays-claimed.jpg`. A `PICKED_UP` item (after giver marks picked up) *does* disappear.
 3. Double-claim: duplicate B’s claim POST manually: `curl -X POST <tunnel>/api/items/<id>/claim -H "Content-Type: application/json" -d '{"claimer_session_id":"<any-id>"}'`. Expect `{status:"already_claimed"}` (and `items` stays `CLAIMED`). Second browser tapping CLAIM as fast as possible should also yield `Already claimed — someone grabbed it first.` Record both outcomes. Evidence: API response screenshot `step3-claim-race.txt`.
+4. **Want:** In a second browser (or same B after claim is owned by B, use a third C as wanter), open the Claimed detail → tap **Want one like this** → `POST /api/items/<id>/want` → `wanted`, count increments by exactly one, button changes to `You want one like this`, count line `N people want one like this` includes you. Tap again → `already_wanted`, count unchanged (no double count). Evidence: `step3-want.jpg` + `select * from wants where item_id='<id>';` count == 1. Giver viewing their own Claimed item sees the same count and **no** Want button (hidden from giver and claimer).
 
-**Pass when:** first wins, second is `already_claimed`, no other `AVAILABLE` ghost, `claims` count == 1.
+**Pass when:** first wins, second is `already_claimed`, `claims` count == 1, claimed stays visible with badge + no Claim button, Want +1 then `already_wanted` no double count, giver does not see Want, Claimed+Want counts match `wants` table.
 
 ## Step 4 — Neither side sees sensitive location prematurely
 

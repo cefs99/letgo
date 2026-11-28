@@ -85,6 +85,10 @@ export default function Home() {
   const [pickupMessage, setPickupMessage] = useState(null);
   const [geoMessage, setGeoMessage] = useState(null);
   const [cameraMessage, setCameraMessage] = useState(null);
+  const [wantCount, setWantCount] = useState(0);
+  const [hasWanted, setHasWanted] = useState(false);
+  const [wantPending, setWantPending] = useState(false);
+  const [wanterMeta, setWanterMeta] = useState({ isGiver: false, isClaimer: false });
 
   async function loadFind() {
     setFindLoading(true);
@@ -94,7 +98,7 @@ export default function Home() {
       const { data, error } = await supabase
         .from('items')
         .select('id,owner_session_id,image_url,created_at,approx_lat,approx_lon,status,ai_metadata,pickup_note')
-        .eq('status', 'AVAILABLE')
+        .in('status', ['AVAILABLE', 'CLAIMED'])
         .order('created_at', { ascending: false })
         .limit(100);
       if (error) throw error;
@@ -161,6 +165,22 @@ export default function Home() {
     if (sessionId && tab === 'give') loadMyClaimed();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId, tab]);
+
+  useEffect(() => {
+    if (!selected) return;
+    const url = `/api/items/${selected.id}/want?wanter_session_id=${encodeURIComponent(sessionId ?? '')}`;
+    fetch(url)
+      .then((r) => r.json())
+      .then((j) => {
+        setWantCount(j.count ?? 0);
+        setHasWanted(!!j.has_wanted);
+        setWanterMeta({
+          isGiver: j.owner_session_id === sessionId,
+          isClaimer: j.claimer_session_id === sessionId,
+        });
+      })
+      .catch(() => {});
+  }, [selected, sessionId]);
 
   async function handleMarkPickedUp(itemId) {
     if (!sessionId) {
@@ -330,6 +350,8 @@ export default function Home() {
     setClaimed(false);
     setClaimResult(null);
     setClaimError(null);
+    setWantCount(0);
+    setHasWanted(false);
   }
 
   async function handleClaim() {
@@ -353,13 +375,20 @@ export default function Home() {
       if (json.status === 'claimed') {
         setClaimed(true);
         setClaimResult('claimed');
-        // Item is no longer AVAILABLE — drop it from the finder inventory locally.
-        setFindItems((cur) => cur.filter((it) => it.id !== selected.id));
+        // Keep the row in Find as CLAIMED (visible with badge) — do not remove.
+        setFindItems((cur) =>
+          cur.map((it) => (it.id === selected.id ? { ...it, status: 'CLAIMED' } : it)),
+        );
+        setSelected((cur) => (cur ? { ...cur, status: 'CLAIMED' } : cur));
       } else if (json.status === 'already_claimed') {
         setClaimed(false);
         setClaimResult('already_claimed');
         setClaimError('Already claimed — someone grabbed it first.');
-        setFindItems((cur) => cur.filter((it) => it.id !== selected.id));
+        // Refresh status to CLAIMED but keep it visible with badge.
+        setFindItems((cur) =>
+          cur.map((it) => (it.id === selected.id ? { ...it, status: 'CLAIMED' } : it)),
+        );
+        setSelected((cur) => (cur ? { ...cur, status: 'CLAIMED' } : cur));
       } else if (json.status === 'not_found') {
         setClaimError('Item not found — it may have been removed.');
         setFindItems((cur) => cur.filter((it) => it.id !== selected.id));
@@ -372,6 +401,39 @@ export default function Home() {
       setClaimError(err?.message ?? 'Claim failed. Check connection and retry.');
     } finally {
       setClaimPending(false);
+    }
+  }
+
+  async function handleWant() {
+    if (!selected) return;
+    const wanterId = sessionId ?? (typeof window !== 'undefined' ? localStorage.getItem('letgo.sessionId') : null);
+    if (!wanterId) {
+      setClaimError('Still preparing your session — try again.');
+      return;
+    }
+    setWantPending(true);
+    try {
+      const res = await fetch(`/api/items/${selected.id}/want`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ wanter_session_id: wanterId }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (json.status === 'wanted') {
+        setHasWanted(true);
+        setWantCount(json.want_count ?? wantCount + 1);
+      } else if (json.status === 'already_wanted') {
+        setHasWanted(true);
+        setWantCount(json.want_count ?? wantCount);
+      } else {
+        setClaimError(json.error || 'Could not record want.');
+      }
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.warn('[want] failed', err?.message ?? err);
+      setClaimError(err?.message ?? 'Could not record want.');
+    } finally {
+      setWantPending(false);
     }
   }
 
@@ -521,25 +583,53 @@ export default function Home() {
                 </p>
               ) : (
                 <div className="itemGrid">
-                  {itemsForBucket.map((item) => (
-                    <button className="itemCard" key={item.id} onClick={() => setSelected(item)}>
-                      <div
-                        style={{
-                          aspectRatio: '1 / 1',
-                          borderRadius: 20,
-                          background: '#e6e2d9',
-                          overflow: 'hidden',
-                        }}
+                  {itemsForBucket.map((item) => {
+                    const isClaimed = item.status === 'CLAIMED';
+                    return (
+                      <button
+                        className="itemCard"
+                        key={item.id}
+                        onClick={() => setSelected(item)}
+                        style={isClaimed ? { opacity: 0.72, position: 'relative' } : undefined}
                       >
-                        <img
-                          src={item.image_url}
-                          alt="Giveaway item"
-                          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                        />
-                      </div>
-                      <div><span>about ≤{item._band} min away</span></div>
-                    </button>
-                  ))}
+                        <div
+                          style={{
+                            aspectRatio: '1 / 1',
+                            borderRadius: 20,
+                            background: '#e6e2d9',
+                            overflow: 'hidden',
+                            position: 'relative',
+                          }}
+                        >
+                          <img
+                            src={item.image_url}
+                            alt="Giveaway item"
+                            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                          />
+                          {isClaimed ? (
+                            <span
+                              style={{
+                                position: 'absolute',
+                                top: 8,
+                                left: 8,
+                                background: '#111',
+                                color: '#fff',
+                                fontSize: 11,
+                                fontWeight: 800,
+                                letterSpacing: 0.6,
+                                padding: '4px 8px',
+                                borderRadius: 999,
+                              }}
+                            >
+                              Claimed
+                            </span>
+                          ) : null}
+                        </div>
+                        <div><span>about ≤{item._band} min away</span></div>
+                        {isClaimed ? <div style={{ fontSize: 11, opacity: 0.6 }}>Claimed — tap to show Want</div> : null}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </>
@@ -563,6 +653,11 @@ export default function Home() {
                   about ≤{selected._band} min away (approx distance, not a routed ETA)
                 </p>
                 <p style={{ opacity: 0.5, fontSize: 12, margin: '0 0 12px' }}>Status: {selected.status ?? (claimed ? 'CLAIMED' : 'AVAILABLE')}</p>
+                {selected.status === 'CLAIMED' ? (
+                  <span style={{ display: 'inline-block', background: '#111', color: '#fff', fontSize: 11, fontWeight: 800, letterSpacing: 0.6, padding: '5px 10px', borderRadius: 999, marginBottom: 12 }}>
+                    Claimed
+                  </span>
+                ) : null}
                 {selected.ai_metadata ? (
                   <div style={{ marginBottom: 12 }}>
                     <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'capitalize' }}>{selected.ai_metadata.category}</div>
@@ -576,20 +671,40 @@ export default function Home() {
                   </div>
                 ) : null}
                 {selected.pickup_note ? <p style={{ opacity: 0.75 }}>{selected.pickup_note}</p> : null}
-                <button
-                  className={claimed ? 'claim claimed' : 'claim'}
-                  onClick={handleClaim}
-                  disabled={claimPending || claimed}
-                >
-                  {claimPending ? 'Claiming…' : claimed ? 'CLAIMED' : 'CLAIM'}
-                </button>
-                {claimResult === 'claimed' && <p className="claimNote">It’s yours for now. Pickup details come next.</p>}
-                {claimResult === 'already_claimed' && (
+                {selected.status === 'AVAILABLE' ? (
+                  <button
+                    className={claimed ? 'claim claimed' : 'claim'}
+                    onClick={handleClaim}
+                    disabled={claimPending || claimed}
+                  >
+                    {claimPending ? 'Claiming…' : claimed ? 'CLAIMED' : 'CLAIM'}
+                  </button>
+                ) : selected.status === 'CLAIMED' ? (
+                  <>
+                    {!wanterMeta.isGiver && !wanterMeta.isClaimer ? (
+                      <button
+                        className={hasWanted ? 'claim claimed' : 'claim'}
+                        onClick={handleWant}
+                        disabled={wantPending || hasWanted}
+                        style={hasWanted ? { background: '#d9d5cc', color: '#111' } : undefined}
+                      >
+                        {wantPending ? '…' : hasWanted ? 'You want one like this' : 'Want one like this'}
+                      </button>
+                    ) : null}
+                    <p style={{ fontSize: 13, opacity: 0.7, marginTop: 8, textAlign: 'center' }}>
+                      {wantCount} people want one like this
+                    </p>
+                    {wanterMeta.isGiver ? <p style={{ fontSize: 12, opacity: 0.55, textAlign: 'center' }}>You gave this away — others can Want it.</p> : null}
+                    {wanterMeta.isClaimer ? <p style={{ fontSize: 12, opacity: 0.55, textAlign: 'center' }}>You claimed this — waiting for pickup.</p> : null}
+                  </>
+                ) : null}
+                {claimResult === 'claimed' && selected.status !== 'CLAIMED' ? <p className="claimNote">It’s yours for now. Pickup details come next.</p> : null}
+                {claimResult === 'already_claimed' && selected.status === 'CLAIMED' ? (
                   <p className="claimNote" style={{ color: '#8a0000' }}>
                     {claimError || 'Already claimed — someone grabbed it first.'}
                   </p>
-                )}
-                {claimResult == null && claimError ? <p className="claimNote" style={{ opacity: 0.7 }}>{claimError}</p> : null}
+                ) : null}
+                {claimResult == null && claimError && selected.status === 'AVAILABLE' ? <p className="claimNote" style={{ opacity: 0.7 }}>{claimError}</p> : null}
               </div>
             </>
           )}
