@@ -6,6 +6,7 @@ import { createClient } from '../lib/supabase/client';
 import { uuid } from '../lib/uuid';
 import { coarsenPosition } from '../lib/location';
 import { ensureAnonSession } from '../lib/supabase/session';
+import { getAuthHeaders } from '../lib/supabase/auth-client';
 
 function getPosition() {
   return new Promise((resolve) => {
@@ -106,7 +107,8 @@ export default function Home() {
     setMeCategory(category);
     setMeItemsLoading(true);
     try {
-      const res = await fetch(`/api/me/items?session_id=${encodeURIComponent(sessionId)}&category=${category}`);
+      const headers = await getAuthHeaders();
+      const res = await fetch(`/api/me/items?category=${encodeURIComponent(category)}`, { headers });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'failed');
       setMeItems(json.items || []);
@@ -122,7 +124,8 @@ export default function Home() {
     setMeLoading(true);
     setMeError(null);
     try {
-      const res = await fetch(`/api/me?session_id=${encodeURIComponent(sessionId)}`);
+      const headers = await getAuthHeaders();
+      const res = await fetch(`/api/me`, { headers });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'failed');
       setMeCounts(json);
@@ -140,7 +143,7 @@ export default function Home() {
       const supabase = createClient();
       const { data, error } = await supabase
         .from('items')
-        .select('id,owner_session_id,image_url,created_at,approx_lat,approx_lon,status,ai_metadata,pickup_note')
+        .select('id,owner_session_id,image_url,created_at,approx_lat,approx_lon,status,ai_metadata')
         .in('status', ['AVAILABLE', 'CLAIMED'])
         .order('created_at', { ascending: false })
         .limit(100);
@@ -153,23 +156,18 @@ export default function Home() {
       } else {
         setGeoMessage(null);
       }
-      // One extra read for the claimer map on CLAIMED items (status='CLAIMED').
-      // Falls back to "Claimed" if the lookup is missing.
-      let claimerMap = {};
+      // One extra read for the claimer map via server route (no raw claimer id).
+      let isMyClaimMap = {};
       try {
         const claimedIds = (data || []).filter((i) => i.status === 'CLAIMED').map((i) => i.id);
         if (claimedIds.length) {
-          const { data: claims } = await supabase
-            .from('claims')
-            .select('item_id,claimer_session_id')
-            .eq('status', 'CLAIMED')
-            .in('item_id', claimedIds);
-          (claims || []).forEach((c) => {
-            claimerMap[c.item_id] = c.claimer_session_id;
-          });
+          const headers = await getAuthHeaders();
+          const res = await fetch(`/api/items/claim-status?ids=${claimedIds.map(encodeURIComponent).join(',')}`, { headers });
+          const json = await res.json().catch(() => ({ map: {} }));
+          isMyClaimMap = json.map || {};
         }
       } catch {
-        claimerMap = {};
+        isMyClaimMap = {};
       }
       const enriched = (data || []).map((item) => {
         let km = null;
@@ -179,8 +177,8 @@ export default function Home() {
           approxMin = approxMinutesFromKm(km);
         }
         const itemBand = bandForMinutes(approxMin);
-        const claimer = claimerMap[item.id] ?? null;
-        return { ...item, _km: km, _approxMin: approxMin, _band: itemBand, approxMinutes: approxMin, band: itemBand, _claimer: claimer };
+        const isMyClaim = !!isMyClaimMap[item.id];
+        return { ...item, _km: km, _approxMin: approxMin, _band: itemBand, approxMinutes: approxMin, band: itemBand, is_my_claim: isMyClaim, _claimer: null };
       });
       setFindItems(enriched);
     } catch (err) {
@@ -232,16 +230,17 @@ export default function Home() {
 
   useEffect(() => {
     if (!selected) return;
-    const url = `/api/items/${selected.id}/want?wanter_session_id=${encodeURIComponent(sessionId ?? '')}`;
-    fetch(url)
-      .then((r) => r.json())
-      .then((j) => {
+    getAuthHeaders().then((headers) =>
+      fetch(`/api/items/${selected.id}/want`, { headers }),
+    ).then((r) => r.json()).then((j) => {
         setWantCount(j.count ?? 0);
         setHasWanted(!!j.has_wanted);
         setWanterMeta({
-          isGiver: j.owner_session_id === sessionId,
-          isClaimer: j.claimer_session_id === sessionId,
+          isGiver: !!j.is_giver,
+          isClaimer: !!j.is_my_claim,
         });
+        // Also keep is_my_claim for badge
+        setSelected((cur) => (cur ? { ...cur, is_my_claim: !!j.is_my_claim } : cur));
       })
       .catch(() => {});
   }, [selected, sessionId]);
@@ -254,9 +253,10 @@ export default function Home() {
     setPickupPendingId(itemId);
     setPickupMessage(null);
     try {
+      const authHeaders = await getAuthHeaders();
       const res = await fetch(`/api/items/${itemId}/picked-up`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authHeaders },
         body: JSON.stringify({ owner_session_id: sessionId }),
       });
       const json = await res.json().catch(() => ({}));
@@ -430,9 +430,10 @@ export default function Home() {
     setClaimError(null);
     setClaimResult(null);
     try {
+      const headers = await getAuthHeaders();
       const res = await fetch(`/api/items/${selected.id}/claim`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...headers },
         body: JSON.stringify({ claimer_session_id: claimerId }),
       });
       const json = await res.json().catch(() => ({}));
@@ -478,9 +479,10 @@ export default function Home() {
     }
     setWantPending(true);
     try {
+      const authHeaders = await getAuthHeaders();
       const res = await fetch(`/api/items/${selected.id}/want`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authHeaders },
         body: JSON.stringify({ wanter_session_id: wanterId }),
       });
       const json = await res.json().catch(() => ({}));
@@ -511,9 +513,10 @@ export default function Home() {
     setWithdrawPendingId(itemId);
     setWithdrawError(null);
     try {
+      const authHeaders = await getAuthHeaders();
       const res = await fetch(`/api/items/${itemId}/withdraw`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authHeaders },
         body: JSON.stringify({ owner_session_id: ownerId }),
       });
       const json = await res.json().catch(() => ({}));
@@ -561,9 +564,10 @@ export default function Home() {
     setUnclaimPending(true);
     setUnclaimError(null);
     try {
+      const authHeaders = await getAuthHeaders();
       const res = await fetch(`/api/items/${selected.id}/unclaim`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authHeaders },
         body: JSON.stringify({ claimer_session_id: claimerId }),
       });
       const json = await res.json().catch(() => ({}));
@@ -719,10 +723,10 @@ export default function Home() {
                         return 30;
                       })();
                       return (
-                        <button key={item.id} className="itemCard" onClick={() => setSelected({ ...item, _band, _claimer: item._claimer })} style={{ opacity: isClaimed ? 0.72 : 1 }}>
+                        <button key={item.id} className="itemCard" onClick={() => setSelected({ ...item, _band })} style={{ opacity: isClaimed ? 0.72 : 1 }}>
                           <div style={{ aspectRatio: '1 / 1', borderRadius: 20, background: '#e6e2d9', overflow: 'hidden', position: 'relative' }}>
                             <img src={item.image_url} alt="Item" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                            {isClaimed ? <span style={{ position: 'absolute', top: 8, left: 8, background: '#111', color: '#fff', fontSize: 11, fontWeight: 800, padding: '4px 8px', borderRadius: 999 }}>{item._claimer === sessionId ? 'Claimed by You' : 'Claimed'}</span> : null}
+                            {isClaimed ? <span style={{ position: 'absolute', top: 8, left: 8, background: '#111', color: '#fff', fontSize: 11, fontWeight: 800, padding: '4px 8px', borderRadius: 999 }}>{item.is_my_claim ? 'Claimed by You' : 'Claimed'}</span> : null}
                           </div>
                           <div><span>about ≤{_band} min away</span></div>
                           {item.want_count > 0 ? <div style={{ fontSize: 11, opacity: 0.6 }}>{item.want_count} want{item.want_count === 1 ? '' : 's'}</div> : null}
@@ -851,7 +855,7 @@ export default function Home() {
                                   borderRadius: 999,
                                 }}
                               >
-                                {item._claimer === sessionId ? 'Claimed by You' : 'Claimed'}
+                                {item.is_my_claim ? 'Claimed by You' : 'Claimed'}
                               </span>
                             ) : null}
                             {isOwnAvailable ? (
@@ -939,7 +943,7 @@ export default function Home() {
                     ) : null}
                   </div>
                 ) : null}
-                {selected.pickup_note ? <p style={{ opacity: 0.75 }}>{selected.pickup_note}</p> : null}
+                {/* pickup_note is never exposed publicly (P0) — detail omits it. */}
                 {selected.status === 'AVAILABLE' && selected.owner_session_id === sessionId ? (
                   <button
                     className="claim"
