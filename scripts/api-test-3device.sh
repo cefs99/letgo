@@ -210,6 +210,36 @@ for spec_M in "M1 A ${A_ID} 1 1 0 1 0 0 0" "M2 B ${B_ID} 1 0 0 0 0 0 0" "M3 C ${
   fi
 done
 
+# Group 7 Me click-through Part A (V1-V5) — read-only, before Withdraw
+echo ""
+echo "=== Group7 Me items Part A (V1-V5) ==="
+# V1 A my_given_claimed [Item1]
+V1_RES=$(curl -s --max-time 15 "${LOCAL_BASE}/api/me/items?session_id=${A_ID}&category=my_given_claimed")
+echo "V1 GET my_given_claimed A: $V1_RES"
+V1_IDS=$(echo "$V1_RES" | python3 -c 'import sys,json; print(sorted([x["id"] for x in json.load(sys.stdin)["items"]]))' 2>&1)
+if echo "$V1_IDS" | grep -q "$ID1"; then pass "V1 A my_given_claimed [Item1]"; else fail "V1" "ids $V1_IDS"; fi
+# V2 C my_find_claimed [Item1]
+V2_RES=$(curl -s --max-time 15 "${LOCAL_BASE}/api/me/items?session_id=${C_ID}&category=my_find_claimed")
+echo "V2 GET my_find_claimed C: $V2_RES"
+V2_IDS=$(echo "$V2_RES" | python3 -c 'import sys,json; print(sorted([x["id"] for x in json.load(sys.stdin)["items"]]))' 2>&1)
+if echo "$V2_IDS" | grep -q "$ID1"; then pass "V2 C my_find_claimed [Item1]"; else fail "V2" "ids $V2_IDS"; fi
+# V3 A my_given_total [Item1]
+V3_RES=$(curl -s --max-time 15 "${LOCAL_BASE}/api/me/items?session_id=${A_ID}&category=my_given_total")
+echo "V3 GET my_given_total A: $V3_RES"
+V3_IDS=$(echo "$V3_RES" | python3 -c 'import sys,json; print(sorted([x["id"] for x in json.load(sys.stdin)["items"]]))' 2>&1)
+if echo "$V3_IDS" | grep -q "$ID1"; then pass "V3 A my_given_total [Item1]"; else fail "V3" "ids $V3_IDS"; fi
+# V4 C my_find_wanted [Item1]
+V4_RES=$(curl -s --max-time 15 "${LOCAL_BASE}/api/me/items?session_id=${C_ID}&category=my_find_wanted")
+echo "V4 GET my_find_wanted C: $V4_RES"
+V4_IDS=$(echo "$V4_RES" | python3 -c 'import sys,json; print(sorted([x["id"] for x in json.load(sys.stdin)["items"]]))' 2>&1)
+if echo "$V4_IDS" | grep -q "$ID1"; then pass "V4 C my_find_wanted [Item1]"; else fail "V4" "ids $V4_IDS"; fi
+# V5 A my_given_wanted [Item1] want_count 1
+V5_RES=$(curl -s --max-time 15 "${LOCAL_BASE}/api/me/items?session_id=${A_ID}&category=my_given_wanted")
+echo "V5 GET my_given_wanted A: $V5_RES"
+V5_IDS=$(echo "$V5_RES" | python3 -c 'import sys,json; print(sorted([x["id"] for x in json.load(sys.stdin)["items"]]))' 2>&1)
+V5_WC=$(echo "$V5_RES" | python3 -c 'import sys,json; d=json.load(sys.stdin)["items"]; print(d[0]["want_count"] if d else 0)' 2>&1)
+if echo "$V5_IDS" | grep -q "$ID1" && [ "$V5_WC" = "1" ]; then pass "V5 A my_given_wanted [Item1] count 1"; else fail "V5" "ids $V5_IDS wc $V5_WC"; fi
+
 # Group4 Withdraw
 echo ""
 echo "=== Group4 Withdraw ==="
@@ -291,6 +321,36 @@ for spec_M in "M4 A ${A_ID} 1 0 1 1 0 0 0" "M5 B ${B_ID} 0 0 0 0 0 0 0" "M6 C ${
   fi
 done
 echo "M7: open Me tab on each device — counts should match M4-M6 (device check)"
+
+# Group 7 Me click-through Part B (V6-V10) — read-only, after Group 4
+echo ""
+echo "=== Group7 Me items Part B (V6-V10) ==="
+# V6 A my_given_picked_up [Item1]
+V6_RES=$(curl -s --max-time 15 "${LOCAL_BASE}/api/me/items?session_id=${A_ID}&category=my_given_picked_up")
+echo "V6 GET my_given_picked_up A: $V6_RES"
+V6_IDS=$(echo "$V6_RES" | python3 -c 'import sys,json; print(sorted([x["id"] for x in json.load(sys.stdin)["items"]]))' 2>&1)
+if echo "$V6_IDS" | grep -q "$ID1"; then pass "V6 A my_given_picked_up [Item1]"; else fail "V6" "ids $V6_IDS"; fi
+# V7 C my_find_picked_up [Item1]
+V7_RES=$(curl -s --max-time 15 "${LOCAL_BASE}/api/me/items?session_id=${C_ID}&category=my_find_picked_up")
+echo "V7 GET my_find_picked_up C: $V7_RES"
+V7_IDS=$(echo "$V7_RES" | python3 -c 'import sys,json; print(sorted([x["id"] for x in json.load(sys.stdin)["items"]]))' 2>&1)
+if echo "$V7_IDS" | grep -q "$ID1"; then pass "V7 C my_find_picked_up [Item1]"; else fail "V7" "ids $V7_IDS"; fi
+# V8 C my_given_total [Item3]
+V8_RES=$(curl -s --max-time 15 "${LOCAL_BASE}/api/me/items?session_id=${C_ID}&category=my_given_total")
+echo "V8 GET my_given_total C: $V8_RES"
+V8_IDS=$(echo "$V8_RES" | python3 -c 'import sys,json; print(sorted([x["id"] for x in json.load(sys.stdin)["items"]]))' 2>&1)
+if echo "$V8_IDS" | grep -q "$ID3"; then pass "V8 C my_given_total [Item3]"; else fail "V8" "ids $V8_IDS"; fi
+# V9 B my_given_total []
+V9_RES=$(curl -s --max-time 15 "${LOCAL_BASE}/api/me/items?session_id=${B_ID}&category=my_given_total")
+echo "V9 GET my_given_total B: $V9_RES"
+V9_CNT=$(echo "$V9_RES" | python3 -c 'import sys,json; print(len(json.load(sys.stdin)["items"]))' 2>&1)
+if [ "$V9_CNT" = "0" ]; then pass "V9 B my_given_total []"; else fail "V9" "cnt $V9_CNT res $V9_RES"; fi
+# V10 A my_find_claimed [] (Item1 PICKED_UP, not CLAIMED)
+V10_RES=$(curl -s --max-time 15 "${LOCAL_BASE}/api/me/items?session_id=${A_ID}&category=my_find_claimed")
+echo "V10 GET my_find_claimed A: $V10_RES"
+V10_CNT=$(echo "$V10_RES" | python3 -c 'import sys,json; print(len(json.load(sys.stdin)["items"]))' 2>&1)
+if [ "$V10_CNT" = "0" ]; then pass "V10 A my_find_claimed []"; else fail "V10" "cnt $V10_CNT res $V10_RES"; fi
+echo "V11: tap the Me categories on device (after Part B) — same Find card view (device check)"
 
 # Final counts
 if [ -n "${SERVICE_KEY:-}" ]; then
