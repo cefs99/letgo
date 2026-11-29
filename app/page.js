@@ -96,6 +96,25 @@ export default function Home() {
   const [meCounts, setMeCounts] = useState(null);
   const [meLoading, setMeLoading] = useState(false);
   const [meError, setMeError] = useState(null);
+  const [meCategory, setMeCategory] = useState(null);
+  const [meItems, setMeItems] = useState([]);
+  const [meItemsLoading, setMeItemsLoading] = useState(false);
+
+  async function loadMeItems(category) {
+    if (!sessionId || !category) return;
+    setMeCategory(category);
+    setMeItemsLoading(true);
+    try {
+      const res = await fetch(`/api/me/items?session_id=${encodeURIComponent(sessionId)}&category=${category}`);
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'failed');
+      setMeItems(json.items || []);
+    } catch (e) {
+      setMeError(e.message ?? String(e));
+    } finally {
+      setMeItemsLoading(false);
+    }
+  }
 
   async function loadMe() {
     if (!sessionId) return;
@@ -680,22 +699,54 @@ export default function Home() {
           ) : meError ? (
             <p style={{ opacity: 0.75, marginTop: 16 }}>{meError}</p>
           ) : meCounts ? (
+            meCategory ? (
+              <div style={{ width: '100%', maxWidth: 360, marginTop: 16, textAlign: 'left' }}>
+                <button onClick={() => setMeCategory(null)} style={{ border: 0, background: 'transparent', color: '#fff', fontWeight: 700, marginBottom: 12, cursor: 'pointer', opacity: 0.85 }}>‹ Back to Me</button>
+                <div style={{ fontSize: 12, letterSpacing: 2, fontWeight: 800, opacity: 0.55, textTransform: 'uppercase' }}>{meCategory}</div>
+                {meItemsLoading ? <p style={{ opacity: 0.6, marginTop: 12 }}>Loading…</p> : meItems.length === 0 ? (
+                  <p style={{ marginTop: 16, opacity: 0.7 }}>No items in this category.</p>
+                ) : (
+                  <div className="itemGrid" style={{ marginTop: 16 }}>
+                    {meItems.map((item) => {
+                      const isClaimed = item.status === 'CLAIMED';
+                      const _band = (() => {
+                        if (finderLoc && item.approx_lat != null && item.approx_lon != null) {
+                          const km = haversineKm(finderLoc.lat, finderLoc.lon, item.approx_lat, item.approx_lon);
+                          return bandForMinutes(approxMinutesFromKm(km));
+                        }
+                        return 30;
+                      })();
+                      return (
+                        <button key={item.id} className="itemCard" onClick={() => setSelected({ ...item, _band, _claimer: item._claimer })} style={{ opacity: isClaimed ? 0.72 : 1 }}>
+                          <div style={{ aspectRatio: '1 / 1', borderRadius: 20, background: '#e6e2d9', overflow: 'hidden', position: 'relative' }}>
+                            <img src={item.image_url} alt="Item" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                            {isClaimed ? <span style={{ position: 'absolute', top: 8, left: 8, background: '#111', color: '#fff', fontSize: 11, fontWeight: 800, padding: '4px 8px', borderRadius: 999 }}>{item._claimer === sessionId ? 'Claimed by You' : 'Claimed'}</span> : null}
+                          </div>
+                          <div><span>about ≤{_band} min away</span></div>
+                          {item.want_count > 0 ? <div style={{ fontSize: 11, opacity: 0.6 }}>{item.want_count} want{item.want_count === 1 ? '' : 's'}</div> : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ) : (
             <div style={{ width: '100%', maxWidth: 360, marginTop: 16, textAlign: 'left' }}>
               <div style={{ fontSize: 12, letterSpacing: 2, fontWeight: 800, opacity: 0.55, marginBottom: 10 }}>MY GIVEN</div>
               <div style={{ display: 'grid', gap: 8, marginBottom: 24 }}>
-                <div style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 16, padding: 14, border: '1px solid rgba(255,255,255,0.12)', display: 'flex', justifyContent: 'space-between' }}><span>Total given</span><strong>{meCounts.my_given_total}</strong></div>
-                <div style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 16, padding: 14, border: '1px solid rgba(255,255,255,0.12)', display: 'flex', justifyContent: 'space-between' }}><span>Total claimed</span><strong>{meCounts.my_given_claimed}</strong></div>
-                <div style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 16, padding: 14, border: '1px solid rgba(255,255,255,0.12)', display: 'flex', justifyContent: 'space-between' }}><span>Total picked up</span><strong>{meCounts.my_given_picked_up}</strong></div>
-                <div style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 16, padding: 14, border: '1px solid rgba(255,255,255,0.12)', display: 'flex', justifyContent: 'space-between' }}><span>Total wanted</span><strong>{meCounts.my_given_wanted}</strong></div>
+                {[['Total given','my_given_total'],['Total claimed','my_given_claimed'],['Total picked up','my_given_picked_up'],['Total wanted','my_given_wanted']].map(([label,key]) => (
+                  <button key={key} onClick={() => loadMeItems(key)} style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 16, padding: 14, border: '1px solid rgba(255,255,255,0.12)', display: 'flex', justifyContent: 'space-between', color: '#fff', cursor: 'pointer', textAlign: 'left', width: '100%' }}><span>{label}</span><strong>{meCounts[key]}</strong></button>
+                ))}
               </div>
               <div style={{ fontSize: 12, letterSpacing: 2, fontWeight: 800, opacity: 0.55, marginBottom: 10 }}>MY FIND</div>
               <div style={{ display: 'grid', gap: 8 }}>
-                <div style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 16, padding: 14, border: '1px solid rgba(255,255,255,0.12)', display: 'flex', justifyContent: 'space-between' }}><span>Total I claimed</span><strong>{meCounts.my_find_claimed}</strong></div>
-                <div style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 16, padding: 14, border: '1px solid rgba(255,255,255,0.12)', display: 'flex', justifyContent: 'space-between' }}><span>Total I picked up</span><strong>{meCounts.my_find_picked_up}</strong></div>
-                <div style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 16, padding: 14, border: '1px solid rgba(255,255,255,0.12)', display: 'flex', justifyContent: 'space-between' }}><span>Total I wanted</span><strong>{meCounts.my_find_wanted}</strong></div>
+                {[['Total I claimed','my_find_claimed'],['Total I picked up','my_find_picked_up'],['Total I wanted','my_find_wanted']].map(([label,key]) => (
+                  <button key={key} onClick={() => loadMeItems(key)} style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 16, padding: 14, border: '1px solid rgba(255,255,255,0.12)', display: 'flex', justifyContent: 'space-between', color: '#fff', cursor: 'pointer', textAlign: 'left', width: '100%' }}><span>{label}</span><strong>{meCounts[key]}</strong></button>
+                ))}
               </div>
               <button onClick={loadMe} style={{ marginTop: 16, border: '1px solid rgba(255,255,255,0.18)', background: 'transparent', color: '#fff', padding: '10px 14px', borderRadius: 999, fontWeight: 700 }}>Refresh</button>
             </div>
+            )
           ) : (
             <p style={{ opacity: 0.6, marginTop: 16 }}>No summary yet.</p>
           )}

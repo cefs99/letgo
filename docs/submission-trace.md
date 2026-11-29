@@ -29,12 +29,14 @@ Budget: **$10.00 Meta Model API credits (hard cap)**. App runtime model for all 
 | 21 | Detail cleanup (Status text removed, one Claimed badge) + multi-device flow g1–h (distinct session/coords, Want 1→1, unclaim→reclaim→pickup, log appended) | muse-ember-1.0 | 23571233 | 15904 | $0.00 reported |
 | 22 | 3-device spec (W2 hint fix, 009 want owner/claimer checks, scripts/api-test-3device.sh G1–W6, log appended) | muse-ember-1.0 | 12856761 | 20276 | $0.00 reported |
 | 23 | Me tab (Give|Me|Find, GET /api/me six counts, Me screen live counts) | muse-ember-1.0 | 51242281 | 40022 | $0.00 reported |
+| 24 | Claimed-by-You vs Claimed badge (Find grid claimer map + detail wanterMeta, same badge style) | muse-ember-1.0 | 13942568 | 9424 | $0.00 reported |
+| 25 | Me tappable (GET /api/me/items, filtered view, same Find cards) | muse-ember-1.0 | 70579987 | 52182 | $0.00 reported |
 
 **Totals (sum of the rows above, calculated from the trace log — do not invent):**
 
-- Input tokens: **187,083,768**
-- Output tokens: **276,821**
-- Total tokens: **187,360,589**
+- Input tokens: **257,663,755**
+- Output tokens: **329,003**
+- Total tokens: **257,992,758**
 - Cost: **$0.00 reported (CLI reports tokens only; muse usage = no_allowance, trace usage = null)**
 - Running total vs $10 budget: **$0.00 / $10.00 — within cap** (verified: `docs/prompt-trace.md` column “Running total” is `$0.00` for every row).
 
