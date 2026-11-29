@@ -470,7 +470,11 @@ export default function Home() {
       } else if (json.status === 'not_owner') {
         setWithdrawError('Only the giver can withdraw this item.');
       } else if (json.status === 'invalid_transition') {
-        setWithdrawError('Only an AVAILABLE item can be withdrawn.');
+        // W2: item already CLAIMED — show hint and refresh status so Give shows "Mark as picked up".
+        setWithdrawError("This item is already claimed — you can't withdraw it.");
+        setFindItems((cur) => cur.map((it) => (it.id === itemId ? { ...it, status: 'CLAIMED' } : it)));
+        if (selected?.id === itemId) setSelected((cur) => (cur ? { ...cur, status: 'CLAIMED' } : cur));
+        loadMyClaimed();
       } else if (json.status === 'not_found') {
         setWithdrawError('Item not found — it may have been removed.');
         setFindItems((cur) => cur.filter((it) => it.id !== itemId));

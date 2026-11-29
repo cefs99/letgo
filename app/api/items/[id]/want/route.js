@@ -17,6 +17,23 @@ export async function POST(req, { params }) {
   }
 
   const supabase = createAdminClient();
+
+  // Defense-in-depth: block owner/claimer before RPC (DB 009 also enforces).
+  const itemRow = await supabase.from('items').select('status,owner_session_id').eq('id', id).maybeSingle();
+  if (itemRow.data) {
+    if (itemRow.data.owner_session_id === wanterSessionId) {
+      const cnt = await supabase.from('wants').select('id', { count: 'exact', head: true }).eq('item_id', id);
+      return NextResponse.json({ status: 'not_owner', item_id: id, want_count: cnt.count ?? 0 }, { status: 403 });
+    }
+    if (itemRow.data.status === 'CLAIMED') {
+      const cl = await supabase.from('claims').select('claimer_session_id').eq('item_id', id).eq('status', 'CLAIMED').maybeSingle();
+      if (cl.data?.claimer_session_id === wanterSessionId) {
+        const cnt = await supabase.from('wants').select('id', { count: 'exact', head: true }).eq('item_id', id);
+        return NextResponse.json({ status: 'is_claimer', item_id: id, want_count: cnt.count ?? 0 }, { status: 403 });
+      }
+    }
+  }
+
   const { data, error } = await supabase.rpc('want_item', {
     p_item_id: id,
     p_wanter_session_id: wanterSessionId,
@@ -44,6 +61,12 @@ export async function POST(req, { params }) {
   }
   if (result === 'not_found') {
     return NextResponse.json({ status: 'not_found', item_id: id, want_count: count }, { status: 404 });
+  }
+  if (result === 'not_owner') {
+    return NextResponse.json({ status: 'not_owner', item_id: id, want_count: count }, { status: 403 });
+  }
+  if (result === 'is_claimer') {
+    return NextResponse.json({ status: 'is_claimer', item_id: id, want_count: count }, { status: 403 });
   }
   return NextResponse.json({ status: 'error', error: `unknown result: ${String(result)}` }, { status: 500 });
 }

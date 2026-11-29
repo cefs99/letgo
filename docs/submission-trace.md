@@ -27,16 +27,17 @@ Budget: **$10.00 Meta Model API credits (hard cap)**. App runtime model for all 
 | 19 | Local API test (scripts/api-test.sh six-step owner lifecycle, 007 claim owner check, docs/api-test-log.md) | muse-ember-1.0 | 23209760 | 27473 | $0.00 reported |
 | 20 | UNCLAIM (008_unclaim.sql, POST /unclaim, CLAIMED-only UI for claimer) | muse-ember-1.0 | 13815750 | 6232 | $0.00 reported |
 | 21 | Detail cleanup (Status text removed, one Claimed badge) + multi-device flow g1–h (distinct session/coords, Want 1→1, unclaim→reclaim→pickup, log appended) | muse-ember-1.0 | 23571233 | 15904 | $0.00 reported |
+| 22 | 3-device spec (W2 hint fix, 009 want owner/claimer checks, scripts/api-test-3device.sh G1–W6, log appended) | muse-ember-1.0 | 12856761 | 20276 | $0.00 reported |
 
 **Totals (sum of the rows above, calculated from the trace log — do not invent):**
 
-- Input tokens: **160,284,439**
-- Output tokens: **247,121**
-- Total tokens: **160,531,560**
+- Input tokens: **173,141,200**
+- Output tokens: **267,397**
+- Total tokens: **173,408,597**
 - Cost: **$0.00 reported (CLI reports tokens only; muse usage = no_allowance, trace usage = null)**
 - Running total vs $10 budget: **$0.00 / $10.00 — within cap** (verified: `docs/prompt-trace.md` column “Running total” is `$0.00` for every row).
 
-Verification: `python3` sum of `docs/prompt-trace.md` rows 1–21 yields the totals above.
+Verification: `python3` sum of `docs/prompt-trace.md` rows 1–22 yields the totals above.
 
 ## Ember API usage from the app (`docs/ember-capabilities.md` + route logs)
 
