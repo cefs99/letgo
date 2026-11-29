@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
+# P0: Authorization header required for /api/items/* and /api/me (verified via Supabase Auth)
+# Each device has A_TOK/B_TOK/C_TOK from signup; use them below.
 LOCAL_BASE="${LOCAL_BASE:-http://localhost:3000}"
 PHOTO="/Users/rahiadministrator/Downloads/Shey Tadeja.jpeg"
 # Distinct nearby coords per device (all ~100m from owner, within Find bands)

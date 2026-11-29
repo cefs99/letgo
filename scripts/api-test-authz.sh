@@ -28,7 +28,7 @@ ID=$(cat /tmp/authz_ins.json | python3 -c 'import sys,json; print(json.load(sys.
 echo "ID $ID"
 
 pass() { echo "PASS: $1"; }
-fail() { echo "FAIL: $1 — $2"; }
+fail() { echo "FAIL: $1 — $2"; exit 1; }
 
 echo "=== N1 No token -> 401 ==="
 HTTP1=$(curl -s -o /tmp/authz_n1.json -w "%{http_code}" --max-time 15 -X POST -H "Content-Type: application/json" --data "{\"claimer_session_id\":\"${B_ID}\"}" "${LOCAL_BASE}/api/items/${ID}/claim" 2>&1)
@@ -48,7 +48,8 @@ echo "N3 HTTP $HTTP3"; cat /tmp/authz_n3.json | head -c 300; echo
 echo "=== N4 B claim legit ==="
 HTTP4=$(curl -s -o /tmp/authz_n4.json -w "%{http_code}" --max-time 15 -X POST -H "Content-Type: application/json" -H "Authorization: Bearer ${B_TOK}" --data "{\"claimer_session_id\":\"${B_ID}\"}" "${LOCAL_BASE}/api/items/${ID}/claim" 2>&1)
 echo "N4 HTTP $HTTP4"; cat /tmp/authz_n4.json | head -c 300; echo
-[ "$HTTP4" = "200" ] && pass "N4 B claim 200" || fail "N4" "got $HTTP4"
+N4_ST=$(cat /tmp/authz_n4.json | python3 -c 'import sys,json; print(json.load(sys.stdin).get("status",""))' 2>&1)
+[ "$HTTP4" = "200" ] && [ "$N4_ST" = "claimed" ] && pass "N4 B claim 200 claimed" || fail "N4" "got $N4_ST HTTP $HTTP4"
 
 echo "=== N5 Want by owner (A) -> 403 ==="
 HTTP5=$(curl -s -o /tmp/authz_n5.json -w "%{http_code}" --max-time 15 -X POST -H "Content-Type: application/json" -H "Authorization: Bearer ${A_TOK}" --data "{\"wanter_session_id\":\"${A_ID}\"}" "${LOCAL_BASE}/api/items/${ID}/want" 2>&1)
@@ -81,5 +82,11 @@ echo "=== N10 Me items without token -> 401 ==="
 ME_NO=$(curl -s -o /tmp/authz_n10.json -w "%{http_code}" --max-time 15 "${LOCAL_BASE}/api/me/items?category=my_given_total" 2>&1)
 echo "N10 HTTP $ME_NO"; cat /tmp/authz_n10.json | head -c 300; echo
 [ "$ME_NO" = "401" ] && pass "N10 me items 401" || fail "N10" "got $ME_NO"
+
+echo "=== N11 Direct RPC denial (anon cannot call claim_item/want_item) ==="
+# Direct RLS/RPC denial via anon key (no service role): try to call claim_item via RPC as anon
+RPC_RESP=$(curl -s -o /tmp/authz_rpc.json -w "%{http_code}" --max-time 15 -X POST -H "apikey: ${ANON_KEY}" -H "Authorization: Bearer ${ANON_KEY}" -H "Content-Type: application/json" --data "{\"p_item_id\":\"${ID}\",\"p_claim_session_id\":\"${B_ID}\"}" "${SUPABASE_URL}/rest/v1/rpc/claim_item" 2>&1)
+echo "N11 RPC HTTP $RPC_RESP"; cat /tmp/authz_rpc.json | head -c 600; echo
+if echo "$RPC_RESP" | grep -q "403\|404\|401" || echo "$RPC_RESP" | grep -q "42501\|function.*does not exist\|permission"; then pass "N11 RPC not publicly executable (denied)"; else fail "N11 RPC should be denied" "got $RPC_RESP $(cat /tmp/authz_rpc.json)"; fi
 
 echo "=== AUTHZ DONE ==="

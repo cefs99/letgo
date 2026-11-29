@@ -25,5 +25,11 @@ export async function GET(req) {
   (data || []).forEach((c) => {
     map[c.item_id] = c.claimer_session_id === userId;
   });
-  return NextResponse.json({ map }, { status: 200 });
+  // Also return is_my_item (owner check) without exposing raw owner id
+  const itemsRes = await supabase.from('items').select('id,owner_session_id').in('id', ids);
+  const myItemMap = {};
+  (itemsRes.data || []).forEach((it) => {
+    myItemMap[it.id] = it.owner_session_id === userId;
+  });
+  return NextResponse.json({ map, my_item: myItemMap }, { status: 200 });
 }

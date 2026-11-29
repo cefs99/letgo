@@ -94,6 +94,10 @@ async function callImageProbe(apiKey) {
 }
 
 export async function GET() {
+  // Probe is dev-only (P0: cost protection) — never spend credits via prod route.
+  if (process.env.NODE_ENV === 'production') {
+    return NextResponse.json({ error: 'not available in production' }, { status: 404 });
+  }
   const apiKey = process.env.MODEL_API_KEY;
   if (!apiKey) {
     return NextResponse.json({ error: 'MODEL_API_KEY not set on server' }, { status: 500 });

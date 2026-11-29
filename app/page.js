@@ -143,7 +143,7 @@ export default function Home() {
       const supabase = createClient();
       const { data, error } = await supabase
         .from('items')
-        .select('id,owner_session_id,image_url,created_at,approx_lat,approx_lon,status,ai_metadata')
+        .select('id,image_url,created_at,approx_lat,approx_lon,status,ai_metadata')
         .in('status', ['AVAILABLE', 'CLAIMED'])
         .order('created_at', { ascending: false })
         .limit(100);
@@ -156,18 +156,21 @@ export default function Home() {
       } else {
         setGeoMessage(null);
       }
-      // One extra read for the claimer map via server route (no raw claimer id).
+      // One extra read for is_my_claim / is_my_item via server route (no raw ids).
       let isMyClaimMap = {};
+      let isMyItemMap = {};
       try {
-        const claimedIds = (data || []).filter((i) => i.status === 'CLAIMED').map((i) => i.id);
-        if (claimedIds.length) {
+        const allIds = (data || []).map((i) => i.id);
+        if (allIds.length) {
           const headers = await getAuthHeaders();
-          const res = await fetch(`/api/items/claim-status?ids=${claimedIds.map(encodeURIComponent).join(',')}`, { headers });
-          const json = await res.json().catch(() => ({ map: {} }));
+          const res = await fetch(`/api/items/claim-status?ids=${allIds.map(encodeURIComponent).join(',')}`, { headers });
+          const json = await res.json().catch(() => ({ map: {}, my_item: {} }));
           isMyClaimMap = json.map || {};
+          isMyItemMap = json.my_item || {};
         }
       } catch {
         isMyClaimMap = {};
+        isMyItemMap = {};
       }
       const enriched = (data || []).map((item) => {
         let km = null;
@@ -178,7 +181,8 @@ export default function Home() {
         }
         const itemBand = bandForMinutes(approxMin);
         const isMyClaim = !!isMyClaimMap[item.id];
-        return { ...item, _km: km, _approxMin: approxMin, _band: itemBand, approxMinutes: approxMin, band: itemBand, is_my_claim: isMyClaim, _claimer: null };
+        const isMyItem = !!isMyItemMap[item.id];
+        return { ...item, _km: km, _approxMin: approxMin, _band: itemBand, approxMinutes: approxMin, band: itemBand, is_my_claim: isMyClaim, is_my_item: isMyItem };
       });
       setFindItems(enriched);
     } catch (err) {
@@ -229,21 +233,24 @@ export default function Home() {
   }, [sessionId, tab]);
 
   useEffect(() => {
-    if (!selected) return;
+    const id = selected?.id;
+    if (!id) return;
+    let cancelled = false;
     getAuthHeaders().then((headers) =>
-      fetch(`/api/items/${selected.id}/want`, { headers }),
+      fetch(`/api/items/${id}/want`, { headers }),
     ).then((r) => r.json()).then((j) => {
+        if (cancelled) return;
         setWantCount(j.count ?? 0);
         setHasWanted(!!j.has_wanted);
         setWanterMeta({
           isGiver: !!j.is_giver,
           isClaimer: !!j.is_my_claim,
         });
-        // Also keep is_my_claim for badge
-        setSelected((cur) => (cur ? { ...cur, is_my_claim: !!j.is_my_claim } : cur));
+        setSelected((cur) => (cur && cur.id === id ? { ...cur, is_my_claim: !!j.is_my_claim } : cur));
       })
       .catch(() => {});
-  }, [selected, sessionId]);
+    return () => { cancelled = true; };
+  }, [selected?.id, sessionId]);
 
   async function handleMarkPickedUp(itemId) {
     if (!sessionId) {
@@ -392,7 +399,9 @@ export default function Home() {
       // Fire-and-forget AI enrichment — publishing must never wait for it.
       // Giver sees nothing on failure; item stays AVAILABLE with empty ai_metadata.
       try {
-        fetch(`/api/items/${inserted.id}/enrich`, { method: 'POST' }).catch(() => {});
+        getAuthHeaders().then((headers) =>
+          fetch(`/api/items/${inserted.id}/enrich`, { method: 'POST', headers }),
+        ).catch(() => {});
       } catch {
         // Intentionally silent — enrichment is non-blocking.
       }
@@ -811,7 +820,7 @@ export default function Home() {
                 <div className="itemGrid">
                   {itemsForBucket.map((item) => {
                     const isClaimed = item.status === 'CLAIMED';
-                    const isOwnAvailable = item.owner_session_id === sessionId && item.status === 'AVAILABLE';
+                    const isOwnAvailable = item.is_my_item && item.status === 'AVAILABLE';
                     return (
                       <div key={item.id} className="itemCard" style={{ position: 'relative' }}>
                         <button
@@ -944,7 +953,7 @@ export default function Home() {
                   </div>
                 ) : null}
                 {/* pickup_note is never exposed publicly (P0) — detail omits it. */}
-                {selected.status === 'AVAILABLE' && selected.owner_session_id === sessionId ? (
+                {selected.status === 'AVAILABLE' && (selected.is_my_item || wanterMeta.isGiver) ? (
                   <button
                     className="claim"
                     onClick={() => handleWithdraw(selected.id)}
