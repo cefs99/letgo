@@ -32,12 +32,14 @@ Budget: **$10.00 Meta Model API credits (hard cap)**. App runtime model for all 
 | 24 | Claimed-by-You vs Claimed badge (Find grid claimer map + detail wanterMeta, same badge style) | muse-ember-1.0 | 13942568 | 9424 | $0.00 reported |
 | 25 | Me tappable (GET /api/me/items, filtered view, same Find cards) | muse-ember-1.0 | 70579987 | 52182 | $0.00 reported |
 | 26 | Fix pending-session orphan (ensureAnonSession, never insert 'pending-session') | muse-ember-1.0 | 30641647 | 17842 | $0.00 reported |
+| 27 | P0 authz (verified Supabase Auth via verify.js, revoke public grants 011, is_my_claim, no pickup_note, negative tests, PR authz-p0) | muse-ember-1.0 | 75582325 | 54694 | $0.00 reported |
+| 28 | Final PR fixes (#4/#5/#6: /want loop, enrich auth+idempotent/validation, 012 hardening, withdraw race+storage, probe dev-only, trace $ note, merge) | muse-ember-1.0 | 125645539 | 75874 | $0.00 reported ($ is on Billing page, not $0) |
 
 **Totals (sum of the rows above, calculated from the trace log — do not invent):**
 
-- Input tokens: **288,305,402**
-- Output tokens: **346,845**
-- Total tokens: **288,652,247**
+- Input tokens: **489,533,266**
+- Output tokens: **477,413**
+- Total tokens: **490,010,679**
 - Cost: **$0.00 reported (CLI reports tokens only; muse usage = no_allowance, trace usage = null)**
 - Running total vs $10 budget: **$0.00 / $10.00 — within cap** (verified: `docs/prompt-trace.md` column “Running total” is `$0.00` for every row).
 

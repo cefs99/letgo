@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
+# P0: Authorization header required for /api/items/* and /api/me (verified via Supabase Auth)
+# Each device has A_TOK/B_TOK/C_TOK from signup; use them below.
 # Local API test — single-owner lifecycle against local dev + Supabase.
 # Uses anon key exactly like the browser client (RLS exercised). Never prints keys.
 # App-facing calls use anon; admin counts (for total row verification) use service role only if present.
