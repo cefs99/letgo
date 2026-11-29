@@ -5,6 +5,7 @@ import { useSessionId } from '../components/AnonAuthProvider';
 import { createClient } from '../lib/supabase/client';
 import { uuid } from '../lib/uuid';
 import { coarsenPosition } from '../lib/location';
+import { ensureAnonSession } from '../lib/supabase/session';
 
 function getPosition() {
   return new Promise((resolve) => {
@@ -340,15 +341,16 @@ export default function Home() {
       }
       const supabase = createClient();
 
-      // Re-read the actual anon id in case sessionId raced (fallback to storage)
+      // Ensure a real owner id — never publish as 'pending-session' (would orphan the row).
       let resolvedOwnerId = ownerId;
-      if (ownerId === 'pending-session') {
+      if (resolvedOwnerId === 'pending-session' || resolvedOwnerId === null) {
         try {
-          const {
-            data: { session },
-          } = await supabase.auth.getSession();
-          if (session?.user?.id) resolvedOwnerId = session.user.id;
+          const { userId } = await ensureAnonSession();
+          if (userId) resolvedOwnerId = userId;
         } catch {}
+      }
+      if (!resolvedOwnerId || resolvedOwnerId === 'pending-session') {
+        throw new Error('Session not ready yet — wait a moment and try again.');
       }
 
       const ext = (file.type.split('/')[1] || 'jpg').split(';')[0].replace(/[^a-z0-9]/gi, '') || 'jpg';

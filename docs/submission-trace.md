@@ -31,12 +31,13 @@ Budget: **$10.00 Meta Model API credits (hard cap)**. App runtime model for all 
 | 23 | Me tab (Give|Me|Find, GET /api/me six counts, Me screen live counts) | muse-ember-1.0 | 51242281 | 40022 | $0.00 reported |
 | 24 | Claimed-by-You vs Claimed badge (Find grid claimer map + detail wanterMeta, same badge style) | muse-ember-1.0 | 13942568 | 9424 | $0.00 reported |
 | 25 | Me tappable (GET /api/me/items, filtered view, same Find cards) | muse-ember-1.0 | 70579987 | 52182 | $0.00 reported |
+| 26 | Fix pending-session orphan (ensureAnonSession, never insert 'pending-session') | muse-ember-1.0 | 30641647 | 17842 | $0.00 reported |
 
 **Totals (sum of the rows above, calculated from the trace log — do not invent):**
 
-- Input tokens: **257,663,755**
-- Output tokens: **329,003**
-- Total tokens: **257,992,758**
+- Input tokens: **288,305,402**
+- Output tokens: **346,845**
+- Total tokens: **288,652,247**
 - Cost: **$0.00 reported (CLI reports tokens only; muse usage = no_allowance, trace usage = null)**
 - Running total vs $10 budget: **$0.00 / $10.00 — within cap** (verified: `docs/prompt-trace.md` column “Running total” is `$0.00` for every row).
 
