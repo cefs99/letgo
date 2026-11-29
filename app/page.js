@@ -114,6 +114,24 @@ export default function Home() {
       } else {
         setGeoMessage(null);
       }
+      // One extra read for the claimer map on CLAIMED items (status='CLAIMED').
+      // Falls back to "Claimed" if the lookup is missing.
+      let claimerMap = {};
+      try {
+        const claimedIds = (data || []).filter((i) => i.status === 'CLAIMED').map((i) => i.id);
+        if (claimedIds.length) {
+          const { data: claims } = await supabase
+            .from('claims')
+            .select('item_id,claimer_session_id')
+            .eq('status', 'CLAIMED')
+            .in('item_id', claimedIds);
+          (claims || []).forEach((c) => {
+            claimerMap[c.item_id] = c.claimer_session_id;
+          });
+        }
+      } catch {
+        claimerMap = {};
+      }
       const enriched = (data || []).map((item) => {
         let km = null;
         let approxMin = null;
@@ -122,7 +140,8 @@ export default function Home() {
           approxMin = approxMinutesFromKm(km);
         }
         const itemBand = bandForMinutes(approxMin);
-        return { ...item, _km: km, _approxMin: approxMin, _band: itemBand, approxMinutes: approxMin, band: itemBand };
+        const claimer = claimerMap[item.id] ?? null;
+        return { ...item, _km: km, _approxMin: approxMin, _band: itemBand, approxMinutes: approxMin, band: itemBand, _claimer: claimer };
       });
       setFindItems(enriched);
     } catch (err) {
@@ -725,7 +744,7 @@ export default function Home() {
                                   borderRadius: 999,
                                 }}
                               >
-                                Claimed
+                                {item._claimer === sessionId ? 'Claimed by You' : 'Claimed'}
                               </span>
                             ) : null}
                             {isOwnAvailable ? (
@@ -798,7 +817,7 @@ export default function Home() {
                 </p>
                 {selected.status === 'CLAIMED' ? (
                   <span style={{ display: 'inline-block', background: '#111', color: '#fff', fontSize: 11, fontWeight: 800, letterSpacing: 0.6, padding: '5px 10px', borderRadius: 999, marginBottom: 12 }}>
-                    Claimed
+                    {wanterMeta.isClaimer ? 'Claimed by You' : 'Claimed'}
                   </span>
                 ) : null}
                 {selected.ai_metadata ? (
