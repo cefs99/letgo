@@ -188,6 +188,28 @@ echo "C12 HTTP $C12_HTTP"; cat /tmp/3_c12.json; echo
 C12_ST=$(cat /tmp/3_c12.json | python3 -c 'import sys,json; print(json.load(sys.stdin).get("status",""))' 2>&1)
 [ "$C12_ST" = "claimed" ] && pass "C12 reclaim claimed" || fail "C12" "got $C12_ST"
 
+# Group 6 Me Part A M1-M3 (after Group5, before Withdraw)
+echo ""
+echo "=== Group6 Me Part A (M1-M3) ==="
+for spec_M in "M1 A ${A_ID} 1 1 0 1 0 0 0" "M2 B ${B_ID} 1 0 0 0 0 0 0" "M3 C ${C_ID} 1 0 0 0 1 0 1"; do
+  set -- $spec_M; MID="$1"; SID="$3"; EXP_GIVEN="$4"; EXP_CLM="$5"; EXP_PICK="$6"; EXP_WANT="$7"; EXP_FCLM="$8"; EXP_FPICK="$9"; EXP_FWANT="${10}"
+  RES=$(curl -s --max-time 15 "${LOCAL_BASE}/api/me?session_id=${SID}")
+  echo "${MID} GET /me: $RES"
+  MG=$(echo "$RES" | python3 -c 'import sys,json; print(json.load(sys.stdin)["my_given_total"])' 2>&1)
+  MC=$(echo "$RES" | python3 -c 'import sys,json; print(json.load(sys.stdin)["my_given_claimed"])' 2>&1)
+  MP=$(echo "$RES" | python3 -c 'import sys,json; print(json.load(sys.stdin)["my_given_picked_up"])' 2>&1)
+  MW=$(echo "$RES" | python3 -c 'import sys,json; print(json.load(sys.stdin)["my_given_wanted"])' 2>&1)
+  FC=$(echo "$RES" | python3 -c 'import sys,json; print(json.load(sys.stdin)["my_find_claimed"])' 2>&1)
+  FP=$(echo "$RES" | python3 -c 'import sys,json; print(json.load(sys.stdin)["my_find_picked_up"])' 2>&1)
+  FW=$(echo "$RES" | python3 -c 'import sys,json; print(json.load(sys.stdin)["my_find_wanted"])' 2>&1)
+  echo "${MID} got given $MG/$MC/$MP/$MW find $FC/$FP/$FW expected $EXP_GIVEN/$EXP_CLM/$EXP_PICK/$EXP_WANT $EXP_FCLM/$EXP_FPICK/$EXP_FWANT"
+  if [ "$MG" = "$EXP_GIVEN" ] && [ "$MC" = "$EXP_CLM" ] && [ "$MP" = "$EXP_PICK" ] && [ "$MW" = "$EXP_WANT" ] && [ "$FC" = "$EXP_FCLM" ] && [ "$FP" = "$EXP_FPICK" ] && [ "$FW" = "$EXP_FWANT" ]; then
+    pass "${MID} Me Part A matches"
+  else
+    fail "${MID} Me Part A" "got $MG/$MC/$MP/$MW $FC/$FP/$FW"
+  fi
+done
+
 # Group4 Withdraw
 echo ""
 echo "=== Group4 Withdraw ==="
@@ -246,6 +268,29 @@ FIND_FINAL=$(curl -s --max-time 15 -H "apikey: ${ANON_KEY}" -H "Authorization: B
 CNTF=$(echo "$FIND_FINAL" | python3 -c 'import sys,json; print(len(json.load(sys.stdin)))' 2>&1)
 echo "Final Find count $CNTF find=$FIND_FINAL"
 [ "$CNTF" = "1" ] && pass "W6 Find only Item3" || fail "W6 Find final" "got $CNTF"
+
+# Group 6 Me Part B M4-M6 (after Group4)
+echo ""
+echo "=== Group6 Me Part B (M4-M6) ==="
+for spec_M in "M4 A ${A_ID} 1 0 1 1 0 0 0" "M5 B ${B_ID} 0 0 0 0 0 0 0" "M6 C ${C_ID} 1 0 0 0 0 1 1"; do
+  set -- $spec_M; MID="$1"; SID="$3"; EXP_GIVEN="$4"; EXP_CLM="$5"; EXP_PICK="$6"; EXP_WANT="$7"; EXP_FCLM="$8"; EXP_FPICK="$9"; EXP_FWANT="${10}"
+  RES=$(curl -s --max-time 15 "${LOCAL_BASE}/api/me?session_id=${SID}")
+  echo "${MID} GET /me: $RES"
+  MG=$(echo "$RES" | python3 -c 'import sys,json; print(json.load(sys.stdin)["my_given_total"])' 2>&1)
+  MC=$(echo "$RES" | python3 -c 'import sys,json; print(json.load(sys.stdin)["my_given_claimed"])' 2>&1)
+  MP=$(echo "$RES" | python3 -c 'import sys,json; print(json.load(sys.stdin)["my_given_picked_up"])' 2>&1)
+  MW=$(echo "$RES" | python3 -c 'import sys,json; print(json.load(sys.stdin)["my_given_wanted"])' 2>&1)
+  FC=$(echo "$RES" | python3 -c 'import sys,json; print(json.load(sys.stdin)["my_find_claimed"])' 2>&1)
+  FP=$(echo "$RES" | python3 -c 'import sys,json; print(json.load(sys.stdin)["my_find_picked_up"])' 2>&1)
+  FW=$(echo "$RES" | python3 -c 'import sys,json; print(json.load(sys.stdin)["my_find_wanted"])' 2>&1)
+  echo "${MID} got given $MG/$MC/$MP/$MW find $FC/$FP/$FW expected $EXP_GIVEN/$EXP_CLM/$EXP_PICK/$EXP_WANT $EXP_FCLM/$EXP_FPICK/$EXP_FWANT"
+  if [ "$MG" = "$EXP_GIVEN" ] && [ "$MC" = "$EXP_CLM" ] && [ "$MP" = "$EXP_PICK" ] && [ "$MW" = "$EXP_WANT" ] && [ "$FC" = "$EXP_FCLM" ] && [ "$FP" = "$EXP_FPICK" ] && [ "$FW" = "$EXP_FWANT" ]; then
+    pass "${MID} Me Part B matches"
+  else
+    fail "${MID} Me Part B" "got $MG/$MC/$MP/$MW $FC/$FP/$FW"
+  fi
+done
+echo "M7: open Me tab on each device — counts should match M4-M6 (device check)"
 
 # Final counts
 if [ -n "${SERVICE_KEY:-}" ]; then

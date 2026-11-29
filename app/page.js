@@ -93,6 +93,25 @@ export default function Home() {
   const [withdrawError, setWithdrawError] = useState(null);
   const [unclaimPending, setUnclaimPending] = useState(false);
   const [unclaimError, setUnclaimError] = useState(null);
+  const [meCounts, setMeCounts] = useState(null);
+  const [meLoading, setMeLoading] = useState(false);
+  const [meError, setMeError] = useState(null);
+
+  async function loadMe() {
+    if (!sessionId) return;
+    setMeLoading(true);
+    setMeError(null);
+    try {
+      const res = await fetch(`/api/me?session_id=${encodeURIComponent(sessionId)}`);
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error || 'failed');
+      setMeCounts(json);
+    } catch (e) {
+      setMeError(e.message ?? String(e));
+    } finally {
+      setMeLoading(false);
+    }
+  }
 
   async function loadFind() {
     setFindLoading(true);
@@ -181,11 +200,13 @@ export default function Home() {
   useEffect(() => {
     if (tab === 'find') loadFind();
     if (tab === 'give') loadMyClaimed();
+    if (tab === 'me') loadMe();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
 
   useEffect(() => {
     if (sessionId && tab === 'give') loadMyClaimed();
+    if (sessionId && tab === 'me') loadMe();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId, tab]);
 
@@ -646,6 +667,39 @@ export default function Home() {
             <p style={{ fontSize: 13, opacity: 0.85, marginTop: 10 }}>{pickupMessage}</p>
           ) : null}
         </section>
+      ) : tab === 'me' ? (
+        <section className="cameraScreen">
+          <div className="brand">letgo</div>
+          <div className="cameraCopy" style={{ textAlign: 'left', width: '100%', maxWidth: 360, marginTop: 24 }}>
+            <span>ME</span>
+            <h1 style={{ fontSize: 28 }}>Your summary.</h1>
+            <p>Live counts, not cached.</p>
+          </div>
+          {meLoading ? (
+            <p style={{ opacity: 0.6, marginTop: 16 }}>Loading your summary…</p>
+          ) : meError ? (
+            <p style={{ opacity: 0.75, marginTop: 16 }}>{meError}</p>
+          ) : meCounts ? (
+            <div style={{ width: '100%', maxWidth: 360, marginTop: 16, textAlign: 'left' }}>
+              <div style={{ fontSize: 12, letterSpacing: 2, fontWeight: 800, opacity: 0.55, marginBottom: 10 }}>MY GIVEN</div>
+              <div style={{ display: 'grid', gap: 8, marginBottom: 24 }}>
+                <div style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 16, padding: 14, border: '1px solid rgba(255,255,255,0.12)', display: 'flex', justifyContent: 'space-between' }}><span>Total given</span><strong>{meCounts.my_given_total}</strong></div>
+                <div style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 16, padding: 14, border: '1px solid rgba(255,255,255,0.12)', display: 'flex', justifyContent: 'space-between' }}><span>Total claimed</span><strong>{meCounts.my_given_claimed}</strong></div>
+                <div style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 16, padding: 14, border: '1px solid rgba(255,255,255,0.12)', display: 'flex', justifyContent: 'space-between' }}><span>Total picked up</span><strong>{meCounts.my_given_picked_up}</strong></div>
+                <div style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 16, padding: 14, border: '1px solid rgba(255,255,255,0.12)', display: 'flex', justifyContent: 'space-between' }}><span>Total wanted</span><strong>{meCounts.my_given_wanted}</strong></div>
+              </div>
+              <div style={{ fontSize: 12, letterSpacing: 2, fontWeight: 800, opacity: 0.55, marginBottom: 10 }}>MY FIND</div>
+              <div style={{ display: 'grid', gap: 8 }}>
+                <div style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 16, padding: 14, border: '1px solid rgba(255,255,255,0.12)', display: 'flex', justifyContent: 'space-between' }}><span>Total I claimed</span><strong>{meCounts.my_find_claimed}</strong></div>
+                <div style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 16, padding: 14, border: '1px solid rgba(255,255,255,0.12)', display: 'flex', justifyContent: 'space-between' }}><span>Total I picked up</span><strong>{meCounts.my_find_picked_up}</strong></div>
+                <div style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 16, padding: 14, border: '1px solid rgba(255,255,255,0.12)', display: 'flex', justifyContent: 'space-between' }}><span>Total I wanted</span><strong>{meCounts.my_find_wanted}</strong></div>
+              </div>
+              <button onClick={loadMe} style={{ marginTop: 16, border: '1px solid rgba(255,255,255,0.18)', background: 'transparent', color: '#fff', padding: '10px 14px', borderRadius: 999, fontWeight: 700 }}>Refresh</button>
+            </div>
+          ) : (
+            <p style={{ opacity: 0.6, marginTop: 16 }}>No summary yet.</p>
+          )}
+        </section>
       ) : (
         <section className="findScreen">
           {!bucket && !selected && (
@@ -894,6 +948,7 @@ export default function Home() {
 
       <nav className="bottomNav">
         <button className={tab === 'give' ? 'active' : ''} onClick={() => setTab('give')}><span>●</span>Give</button>
+        <button className={tab === 'me' ? 'active' : ''} onClick={() => setTab('me')}><span>☻</span>Me</button>
         <button className={tab === 'find' ? 'active' : ''} onClick={showFind}><span>⌖</span>Find</button>
       </nav>
     </main>

@@ -263,3 +263,151 @@ Final items 2 claims 2 wants 1
 PASS: final items 2
 
 === 3DEVICE DONE ===
+A(OWNER) 1557b137… B a9c19239… C b957bf7f…
+204 claims
+204 items
+items content-range: */0
+claims content-range: */0
+wants content-range: */0
+
+=== Group1 Give ===
+G1 upload HTTP 200
+PASS: G1 upload 200
+G1 insert HTTP 201
+[{"id":"fd2b0b56-e1ff-40ac-8fc9-612a084566a7","owner_session_id":"1557b137-4946-4b25-97f4-28c1dc7595bf","image_url":"https://ktrxuojylsvrshkllqnt.supabase.co/storage/v1/object/public/item-photos/1557b137-4946-4b25-97f4-28c1dc7595bf/0d3059f0-2e03-4982-93b2-541b6ebe7d68.jpeg","created_at":"2026-11-29T03:33:37.227017+00:00","approx_lat":37.686,"approx_lon":-121.799,"pickup_note":null,"status":"AVAILABLE","ai_metadata":null}]
+PASS: G1 insert AVAILABLE owner ok
+G2 upload HTTP 200
+PASS: G2 upload 200
+G2 insert HTTP 201
+[{"id":"bda0d567-1bef-4ad7-b287-49e61a99a316","owner_session_id":"a9c19239-43ef-45e6-a3f7-bb071b9ab560","image_url":"https://ktrxuojylsvrshkllqnt.supabase.co/storage/v1/object/public/item-photos/a9c19239-43ef-45e6-a3f7-bb071b9ab560/7d81efdd-f63a-4ebe-8fa9-db1b3af932a7.jpeg","created_at":"2026-11-29T03:33:38.490114+00:00","approx_lat":37.689,"approx_lon":-121.799,"pickup_note":null,"status":"AVAILABLE","ai_metadata":null}]
+PASS: G2 insert AVAILABLE owner ok
+G3 upload HTTP 200
+PASS: G3 upload 200
+G3 insert HTTP 201
+[{"id":"0704a8ce-83dc-4452-9583-18498d4b7edb","owner_session_id":"b957bf7f-22d3-4415-bfad-4af9ca0cc03a","image_url":"https://ktrxuojylsvrshkllqnt.supabase.co/storage/v1/object/public/item-photos/b957bf7f-22d3-4415-bfad-4af9ca0cc03a/354c7fc0-926e-44c8-b602-2037988a3181.jpeg","created_at":"2026-11-29T03:33:40.047932+00:00","approx_lat":37.701,"approx_lon":-121.799,"pickup_note":null,"status":"AVAILABLE","ai_metadata":null}]
+PASS: G3 insert AVAILABLE owner ok
+After G1-G3 items 3
+PASS: After G1-3 items 3
+ID1 fd2b0b56-e1ff-40ac-8fc9-612a084566a7 ID2 bda0d567-1bef-4ad7-b287-49e61a99a316 ID3 0704a8ce-83dc-4452-9583-18498d4b7edb
+
+=== Group2 Find ===
+F1 count 3 has1 True has2 True has3 True
+PASS: F1 all 3 returned
+F2 count 3 has1 True has2 True has3 True
+PASS: F2 all 3 returned
+F3 count 3 has1 True has2 True has3 True
+PASS: F3 all 3 returned
+Band check A finder
+Item 37.686/-121.799 band 5 expected 5
+PASS: band 37.686 => 5
+Item 37.689/-121.799 band 10 expected 10
+PASS: band 37.689 => 10
+Item 37.701/-121.799 band 30 expected 30
+PASS: band 37.701 => 30
+
+=== Group3 Claim/Want/Unclaim ===
+C1 HTTP 403
+{"status":"not_owner","item_id":"fd2b0b56-e1ff-40ac-8fc9-612a084566a7"}
+PASS: C1 owner claim rejected 403 not_owner
+C2 HTTP 200
+{"status":"claimed","item_id":"fd2b0b56-e1ff-40ac-8fc9-612a084566a7","claim_id":"071376a4-e15b-4624-8c3c-aa0a1c89abb3"}
+PASS: C2 claimed
+C3 HTTP 200
+{"status":"already_claimed","item_id":"fd2b0b56-e1ff-40ac-8fc9-612a084566a7"}
+PASS: C3 already_claimed
+C4 HTTP 200
+{"status":"wanted","item_id":"fd2b0b56-e1ff-40ac-8fc9-612a084566a7","want_count":1}
+PASS: C4 wanted count 1
+C5 HTTP 200
+{"status":"already_wanted","item_id":"fd2b0b56-e1ff-40ac-8fc9-612a084566a7","want_count":1}
+PASS: C5 already_wanted count still 1
+C6 HTTP 403
+{"status":"not_owner","item_id":"fd2b0b56-e1ff-40ac-8fc9-612a084566a7","want_count":1}
+PASS: C6 owner want rejected not_owner
+Wants after C6 1
+PASS: C6 wants still 1
+C7 HTTP 403
+{"status":"is_claimer","item_id":"fd2b0b56-e1ff-40ac-8fc9-612a084566a7","want_count":1}
+PASS: C7 claimer want rejected is_claimer
+Wants after C7 1
+PASS: C7 wants still 1
+C8 HTTP 409
+{"status":"invalid_status","item_id":"bda0d567-1bef-4ad7-b287-49e61a99a316","want_count":0}
+PASS: C8 invalid_status 409
+C9 HTTP 403
+{"status":"not_claimer","item_id":"fd2b0b56-e1ff-40ac-8fc9-612a084566a7"}
+PASS: C9 not_claimer 403
+C10 HTTP 200
+{"status":"unclaimed","item_id":"fd2b0b56-e1ff-40ac-8fc9-612a084566a7"}
+PASS: C10 unclaimed
+After unclaim AVAILABLE
+Claims after [{"status":"CANCELLED","claimer_session_id":"a9c19239-43ef-45e6-a3f7-bb071b9ab560"}]
+PASS: C10 AVAILABLE and claim CANCELLED
+C11 HTTP 409
+{"status":"invalid_transition","item_id":"fd2b0b56-e1ff-40ac-8fc9-612a084566a7"}
+PASS: C11 invalid_transition 409
+C12 HTTP 200
+{"status":"claimed","item_id":"fd2b0b56-e1ff-40ac-8fc9-612a084566a7","claim_id":"5f3c4421-952f-4b37-8cd4-d7f99ea3d178"}
+PASS: C12 reclaim claimed
+
+=== Group6 Me Part A (M1-M3) ===
+M1 GET /me: {"my_given_total":1,"my_given_claimed":1,"my_given_picked_up":0,"my_given_wanted":1,"my_find_claimed":0,"my_find_picked_up":0,"my_find_wanted":0}
+M1 got given 1/1/0/1 find 0/0/0 expected 1/1/0/1 0/0/0
+PASS: M1 Me Part A matches
+M2 GET /me: {"my_given_total":1,"my_given_claimed":0,"my_given_picked_up":0,"my_given_wanted":0,"my_find_claimed":0,"my_find_picked_up":0,"my_find_wanted":0}
+M2 got given 1/0/0/0 find 0/0/0 expected 1/0/0/0 0/0/0
+PASS: M2 Me Part A matches
+M3 GET /me: {"my_given_total":1,"my_given_claimed":0,"my_given_picked_up":0,"my_given_wanted":0,"my_find_claimed":1,"my_find_picked_up":0,"my_find_wanted":1}
+M3 got given 1/0/0/0 find 1/0/1 expected 1/0/0/0 1/0/1
+PASS: M3 Me Part A matches
+
+=== Group4 Withdraw ===
+W1 HTTP 200
+{"status":"withdrawn","item_id":"bda0d567-1bef-4ad7-b287-49e61a99a316"}
+PASS: W1 withdrawn
+W1 Find has2 False
+PASS: W1 Find gone
+W2 HTTP 409
+{"status":"invalid_transition","item_id":"fd2b0b56-e1ff-40ac-8fc9-612a084566a7"}
+PASS: W2 invalid_transition 409
+W2 item stays CLAIMED
+PASS: W2 stays CLAIMED
+UI HINT: check device for 'This item is already claimed — you can'\''t withdraw it.' and Give list shows Mark as picked up
+W3 HTTP 403
+{"status":"not_owner","item_id":"0704a8ce-83dc-4452-9583-18498d4b7edb"}
+PASS: W3 not_owner 403
+W3 item3 stays AVAILABLE
+PASS: W3 stays AVAILABLE
+W4 A has1 True has2 False has3 True find=[{"id":"0704a8ce-83dc-4452-9583-18498d4b7edb","status":"AVAILABLE"}, 
+ {"id":"fd2b0b56-e1ff-40ac-8fc9-612a084566a7","status":"CLAIMED"}]
+PASS: W4 A ok
+W4 B has1 True has2 False has3 True find=[{"id":"0704a8ce-83dc-4452-9583-18498d4b7edb","status":"AVAILABLE"}, 
+ {"id":"fd2b0b56-e1ff-40ac-8fc9-612a084566a7","status":"CLAIMED"}]
+PASS: W4 B ok
+W4 C has1 True has2 False has3 True find=[{"id":"0704a8ce-83dc-4452-9583-18498d4b7edb","status":"AVAILABLE"}, 
+ {"id":"fd2b0b56-e1ff-40ac-8fc9-612a084566a7","status":"CLAIMED"}]
+PASS: W4 C ok
+W5 HTTP 404
+{"status":"not_found","item_id":"bda0d567-1bef-4ad7-b287-49e61a99a316"}
+PASS: W5 not_found (deleted)
+W6 HTTP 200
+{"status":"picked_up","item_id":"fd2b0b56-e1ff-40ac-8fc9-612a084566a7"}
+PASS: W6 picked_up
+Final Find count 1 find=[{"id":"0704a8ce-83dc-4452-9583-18498d4b7edb","status":"AVAILABLE"}]
+PASS: W6 Find only Item3
+
+=== Group6 Me Part B (M4-M6) ===
+M4 GET /me: {"my_given_total":1,"my_given_claimed":0,"my_given_picked_up":1,"my_given_wanted":1,"my_find_claimed":0,"my_find_picked_up":0,"my_find_wanted":0}
+M4 got given 1/0/1/1 find 0/0/0 expected 1/0/1/1 0/0/0
+PASS: M4 Me Part B matches
+M5 GET /me: {"my_given_total":0,"my_given_claimed":0,"my_given_picked_up":0,"my_given_wanted":0,"my_find_claimed":0,"my_find_picked_up":0,"my_find_wanted":0}
+M5 got given 0/0/0/0 find 0/0/0 expected 0/0/0/0 0/0/0
+PASS: M5 Me Part B matches
+M6 GET /me: {"my_given_total":1,"my_given_claimed":0,"my_given_picked_up":0,"my_given_wanted":0,"my_find_claimed":0,"my_find_picked_up":1,"my_find_wanted":1}
+M6 got given 1/0/0/0 find 0/1/1 expected 1/0/0/0 0/1/1
+PASS: M6 Me Part B matches
+M7: open Me tab on each device — counts should match M4-M6 (device check)
+Final items 2 claims 2 wants 1
+PASS: final items 2
+
+=== 3DEVICE DONE ===
