@@ -613,8 +613,10 @@ export default function Home() {
         <section className="cameraScreen">
           <div className="sharedHead">
             <div className="brand">letgo</div>
-            <div style={{ fontSize: 14, fontWeight: 700, marginTop: 6, color: '#e9e6dd' }}>Give more. Waste less.</div>
-            <div style={{ fontSize: 12, opacity: 0.6, marginTop: 2, color: '#d8d5cc' }}>Including your time.</div>
+            <div className="lines">
+              <div style={{ fontSize: 14, fontWeight: 700, color: '#e9e6dd', whiteSpace: 'nowrap' }}>Give more. Waste less.</div>
+              <div style={{ fontSize: 12, opacity: 0.6, color: '#d8d5cc', whiteSpace: 'nowrap' }}>Including your time.</div>
+            </div>
           </div>
           <div className="cameraCopy" style={{ width: '100%' }}>
             <span>GIVE</span>
@@ -709,8 +711,10 @@ export default function Home() {
         <section className="cameraScreen">
           <div className="sharedHead">
             <div className="brand">letgo</div>
-            <div style={{ fontSize: 14, fontWeight: 700, marginTop: 6, color: '#e9e6dd' }}>Give more. Waste less.</div>
-            <div style={{ fontSize: 12, opacity: 0.6, marginTop: 2, color: '#d8d5cc' }}>Including your time.</div>
+            <div className="lines">
+              <div style={{ fontSize: 14, fontWeight: 700, color: '#e9e6dd', whiteSpace: 'nowrap' }}>Give more. Waste less.</div>
+              <div style={{ fontSize: 12, opacity: 0.6, color: '#d8d5cc', whiteSpace: 'nowrap' }}>Including your time.</div>
+            </div>
           </div>
           <div className="cameraCopy" style={{ textAlign: 'left', width: '100%', maxWidth: 360, marginTop: 0 }}>
             <h1 style={{ fontSize: 28, margin: 0 }}>Your activity.</h1>
@@ -774,10 +778,12 @@ export default function Home() {
         </section>
       ) : (
         <section className="findScreen">
-          <div className="sharedHead" style={{ color: '#111', alignSelf: 'flex-start' }}>
-            <div className="brand" style={{ color: '#111' }}>letgo</div>
-            <div style={{ fontSize: 14, fontWeight: 700, marginTop: 6 }}>Give more. Waste less.</div>
-            <div style={{ fontSize: 12, opacity: 0.6, marginTop: 2 }}>Including your time.</div>
+          <div className="sharedHead">
+            <div className="brand">letgo</div>
+            <div className="lines">
+              <div style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap' }}>Give more. Waste less.</div>
+              <div style={{ fontSize: 12, opacity: 0.6, whiteSpace: 'nowrap' }}>Including your time.</div>
+            </div>
           </div>
           {!bucket && !selected && (
             <>
