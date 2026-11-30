@@ -938,8 +938,13 @@ export default function Home() {
           {selected && (
             <>
               <button className="back" onClick={() => { setSelected(null); setClaimed(false); setClaimResult(null); setClaimError(null); }}>‹ Back</button>
-              <div className="heroItem" style={{ overflow: 'hidden' }}>
-                <img src={selected.image_url} alt="Giveaway item" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              <div className="heroItem" style={{ overflow: 'hidden', position: 'relative' }}>
+                <img src={selected.image_url} alt="Giveaway item" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                {selected.status === 'CLAIMED' ? (
+                  <span style={{ position: 'absolute', top: 8, left: 8, background: '#111', color: '#fff', fontSize: 11, fontWeight: 800, letterSpacing: 0.6, padding: '4px 8px', borderRadius: 999 }}>
+                    {wanterMeta.isClaimer ? 'Claimed by You' : 'Claimed'}
+                  </span>
+                ) : null}
               </div>
               <div className="itemDetail">
                 {selected.ai_metadata?.title ? (
@@ -952,11 +957,6 @@ export default function Home() {
                 <p style={{ opacity: 0.6, fontSize: 13, margin: '8px 0 16px' }}>
                   about ≤{selected._band} min away (approx distance, not a routed ETA)
                 </p>
-                {selected.status === 'CLAIMED' ? (
-                  <span style={{ display: 'inline-block', background: '#111', color: '#fff', fontSize: 11, fontWeight: 800, letterSpacing: 0.6, padding: '5px 10px', borderRadius: 999, marginBottom: 12 }}>
-                    {wanterMeta.isClaimer ? 'Claimed by You' : 'Claimed'}
-                  </span>
-                ) : null}
                 {selected.ai_metadata ? (
                   <div style={{ marginBottom: 12 }}>
                     <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'capitalize' }}>{selected.ai_metadata.category}</div>
@@ -1011,6 +1011,7 @@ export default function Home() {
                     <p style={{ fontSize: 13, opacity: 0.7, marginTop: 8, textAlign: 'center' }}>
                       {wantCount} people want one like this
                     </p>
+                    <button className="back" onClick={() => { setSelected(null); setClaimed(false); setClaimResult(null); setClaimError(null); }}>‹ Back</button>
                     {wanterMeta.isGiver ? <p style={{ fontSize: 12, opacity: 0.55, textAlign: 'center' }}>You gave this away — others can Want it.</p> : null}
                     {wanterMeta.isClaimer ? <p style={{ fontSize: 12, opacity: 0.55, textAlign: 'center' }}>You claimed this — waiting for pickup.</p> : null}
                     {unclaimError ? <p className="claimNote" style={{ opacity: 0.7 }}>{unclaimError}</p> : null}
