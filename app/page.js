@@ -963,7 +963,7 @@ export default function Home() {
                     {Array.isArray(selected.ai_metadata.tags) && selected.ai_metadata.tags.length ? (
                       <div style={{ marginTop: 6, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                         {selected.ai_metadata.tags.map((t, i) => (
-                          <span key={i} style={{ fontSize: 12, background: '#e6e2d9', padding: '4px 8px', borderRadius: 999 }}>{t}</span>
+                          <span key={i} style={{ fontSize: 12, background: '#e6e2d9', padding: '4px 8px', borderRadius: 999, color: '#000' }}>{t}</span>
                         ))}
                       </div>
                     ) : null}
