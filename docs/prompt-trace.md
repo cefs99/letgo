@@ -36,3 +36,4 @@ Budget: $10.00 Meta Model API credits (hard cap). Model for the app runtime: mus
 | 32 | Polish 18c (dark Find, one-row header) | muse-ember-1.0 | 35637531 | 15194 | $0.00 reported ($ is on Billing page, not $0) | $0.00 |
 | 33 | Polish black text on AI tag chips (#18) | muse-ember-1.0 | 7473502 | 2115 | $0.00 reported ($ is on Billing page, not $0) | $0.00 |
 | 34 | Polish claimed badge on photo + bottom Back (#18) | muse-ember-1.0 | 6661382 | 2834 | $0.00 reported ($ is on Billing page, not $0) | $0.00 |
+| 35 | Polish center bottom Back link (#18) | muse-ember-1.0 | 6993175 | 1994 | $0.00 reported ($ is on Billing page, not $0) | $0.00 |

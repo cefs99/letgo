@@ -1011,7 +1011,7 @@ export default function Home() {
                     <p style={{ fontSize: 13, opacity: 0.7, marginTop: 8, textAlign: 'center' }}>
                       {wantCount} people want one like this
                     </p>
-                    <button className="back" onClick={() => { setSelected(null); setClaimed(false); setClaimResult(null); setClaimError(null); }}>‹ Back</button>
+                    <button className="back" onClick={() => { setSelected(null); setClaimed(false); setClaimResult(null); setClaimError(null); }} style={{ display: 'block', margin: '0 auto 28px' }}>‹ Back</button>
                     {wanterMeta.isGiver ? <p style={{ fontSize: 12, opacity: 0.55, textAlign: 'center' }}>You gave this away — others can Want it.</p> : null}
                     {wanterMeta.isClaimer ? <p style={{ fontSize: 12, opacity: 0.55, textAlign: 'center' }}>You claimed this — waiting for pickup.</p> : null}
                     {unclaimError ? <p className="claimNote" style={{ opacity: 0.7 }}>{unclaimError}</p> : null}
