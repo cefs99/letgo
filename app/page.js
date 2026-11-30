@@ -611,10 +611,12 @@ export default function Home() {
     <main className="appShell">
       {tab === 'give' ? (
         <section className="cameraScreen">
-          <div className="brand">letgo</div>
-          <div style={{ fontSize: 14, fontWeight: 700, marginTop: 6, color: '#e9e6dd' }}>Give more. Waste less.</div>
-          <div style={{ fontSize: 12, opacity: 0.6, marginTop: 2, color: '#d8d5cc' }}>Including your time.</div>
-          <div className="cameraCopy">
+          <div className="sharedHead">
+            <div className="brand">letgo</div>
+            <div style={{ fontSize: 14, fontWeight: 700, marginTop: 6, color: '#e9e6dd' }}>Give more. Waste less.</div>
+            <div style={{ fontSize: 12, opacity: 0.6, marginTop: 2, color: '#d8d5cc' }}>Including your time.</div>
+          </div>
+          <div className="cameraCopy" style={{ width: '100%' }}>
             <span>GIVE</span>
             <h1>Take a photo.</h1>
             <p>That’s it.</p>
@@ -705,11 +707,13 @@ export default function Home() {
         </section>
       ) : tab === 'me' ? (
         <section className="cameraScreen">
-          <div className="brand">letgo</div>
-          <div className="cameraCopy" style={{ textAlign: 'left', width: '100%', maxWidth: 360, marginTop: 24 }}>
-            <span>ME</span>
-            <h1 style={{ fontSize: 28 }}>Your activity.</h1>
-            <p>Your giving and finding activity.</p>
+          <div className="sharedHead">
+            <div className="brand">letgo</div>
+            <div style={{ fontSize: 14, fontWeight: 700, marginTop: 6, color: '#e9e6dd' }}>Give more. Waste less.</div>
+            <div style={{ fontSize: 12, opacity: 0.6, marginTop: 2, color: '#d8d5cc' }}>Including your time.</div>
+          </div>
+          <div className="cameraCopy" style={{ textAlign: 'left', width: '100%', maxWidth: 360, marginTop: 0 }}>
+            <h1 style={{ fontSize: 28, margin: 0 }}>Your activity.</h1>
           </div>
           {meLoading ? (
             <p style={{ opacity: 0.6, marginTop: 16 }}>Loading your activity…</p>
@@ -750,15 +754,15 @@ export default function Home() {
             ) : (
             <div style={{ width: '100%', maxWidth: 360, marginTop: 16, textAlign: 'left' }}>
               <div style={{ fontSize: 12, letterSpacing: 2, fontWeight: 800, opacity: 0.55, marginBottom: 10 }}>Giving</div>
-              <div style={{ display: 'grid', gap: 8, marginBottom: 24 }}>
+              <div style={{ display: 'grid', gap: 8, marginBottom: 10 }}>
                 {[['Items posted','my_given_total'],['Claimed by others','my_given_claimed'],['Picked up','my_given_picked_up'],['Wanted by others','my_given_wanted']].map(([label,key]) => (
-                  <button key={key} onClick={() => loadMeItems(key)} style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 16, padding: 14, border: '1px solid rgba(255,255,255,0.12)', display: 'flex', justifyContent: 'space-between', color: '#fff', cursor: 'pointer', textAlign: 'left', width: '100%' }}><span>{label}</span><strong>{meCounts[key]}</strong></button>
+                  <button key={key} onClick={() => loadMeItems(key)} style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 16, padding: '8px 10px', border: '1px solid rgba(255,255,255,0.12)', display: 'flex', justifyContent: 'space-between', color: '#fff', cursor: 'pointer', textAlign: 'left', width: '100%' }}><span>{label}</span><strong>{meCounts[key]}</strong></button>
                 ))}
               </div>
               <div style={{ fontSize: 12, letterSpacing: 2, fontWeight: 800, opacity: 0.55, marginBottom: 10 }}>Findings</div>
               <div style={{ display: 'grid', gap: 8 }}>
                 {[['Items claimed','my_find_claimed'],['Items picked up','my_find_picked_up'],['Items wanted','my_find_wanted']].map(([label,key]) => (
-                  <button key={key} onClick={() => loadMeItems(key)} style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 16, padding: 14, border: '1px solid rgba(255,255,255,0.12)', display: 'flex', justifyContent: 'space-between', color: '#fff', cursor: 'pointer', textAlign: 'left', width: '100%' }}><span>{label}</span><strong>{meCounts[key]}</strong></button>
+                  <button key={key} onClick={() => loadMeItems(key)} style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 16, padding: '8px 10px', border: '1px solid rgba(255,255,255,0.12)', display: 'flex', justifyContent: 'space-between', color: '#fff', cursor: 'pointer', textAlign: 'left', width: '100%' }}><span>{label}</span><strong>{meCounts[key]}</strong></button>
                 ))}
               </div>
               <button onClick={loadMe} style={{ marginTop: 16, border: '1px solid rgba(255,255,255,0.18)', background: 'transparent', color: '#fff', padding: '10px 14px', borderRadius: 999, fontWeight: 700 }}>Refresh</button>
@@ -770,10 +774,15 @@ export default function Home() {
         </section>
       ) : (
         <section className="findScreen">
+          <div className="sharedHead" style={{ color: '#111', alignSelf: 'flex-start' }}>
+            <div className="brand" style={{ color: '#111' }}>letgo</div>
+            <div style={{ fontSize: 14, fontWeight: 700, marginTop: 6 }}>Give more. Waste less.</div>
+            <div style={{ fontSize: 12, opacity: 0.6, marginTop: 2 }}>Including your time.</div>
+          </div>
           {!bucket && !selected && (
             <>
               <div className="eyebrow">NEAR YOU</div>
-              <h1>How far would you go?</h1>
+              <h1 style={{ marginTop: 8 }}>How far would you go?</h1>
               {findLoading ? (
                 <p style={{ opacity: 0.6 }}>Finding nearby…</p>
               ) : findError ? (

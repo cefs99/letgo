@@ -32,3 +32,4 @@ Budget: $10.00 Meta Model API credits (hard cap). Model for the app runtime: mus
 | 28 | Final PR fixes (#4/#5/#6: /want loop, enrich auth+idempotent/validation, 012 hardening, withdraw race+storage, probe dev-only, trace $ note, merge) | muse-ember-1.0 | 125645539 | 75874 | $0.00 reported ($ is on Billing page, not $0) | $0.00 |
 | 29 | Polish/text-copy #18 Part 1 (brand tagline, Me Giving/Findings, Remove listing/Release claim, honest claim copy, metadata) | muse-ember-1.0 | 29135199 | 10580 | $0.00 reported ($ is on Billing page, not $0) | $0.00 |
 | 30 | PR review fix #18 (Mark as picked up, honest claim copy) | muse-ember-1.0 | 8548882 | 4337 | $0.00 reported ($ is on Billing page, not $0) | $0.00 |
+| 31 | Polish 18b (unified header, Give top group, Me density no-scroll, Find dark-ink header) | muse-ember-1.0 | 50739573 | 20517 | $0.00 reported ($ is on Billing page, not $0) | $0.00 |
