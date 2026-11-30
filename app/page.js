@@ -693,7 +693,7 @@ export default function Home() {
                       whiteSpace: 'nowrap',
                     }}
                   >
-                    {pickupPendingId === it.id ? '…' : 'Mark picked up'}
+                    {pickupPendingId === it.id ? '…' : 'Mark as picked up'}
                   </button>
                 </div>
               ))}
@@ -1001,7 +1001,7 @@ export default function Home() {
                     {unclaimError ? <p className="claimNote" style={{ opacity: 0.7 }}>{unclaimError}</p> : null}
                   </>
                 ) : null}
-                {claimResult === 'claimed' && selected.status !== 'CLAIMED' ? <p className="claimNote">It's yours for now. You'll coordinate pickup directly with the giver.</p> : null}
+                {claimResult === 'claimed' && selected.status !== 'CLAIMED' ? <p className="claimNote">Claim confirmed. Pickup arrangements aren't available in LetGo yet.</p> : null}
                 {claimResult === 'already_claimed' && selected.status === 'CLAIMED' ? (
                   <p className="claimNote" style={{ color: '#8a0000' }}>
                     {claimError || 'Already claimed — someone grabbed it first.'}
