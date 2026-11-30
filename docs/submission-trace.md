@@ -34,16 +34,24 @@ Budget: **$10.00 Meta Model API credits (hard cap)**. App runtime model for all 
 | 26 | Fix pending-session orphan (ensureAnonSession, never insert 'pending-session') | muse-ember-1.0 | 30641647 | 17842 | $0.00 reported |
 | 27 | P0 authz (verified Supabase Auth via verify.js, revoke public grants 011, is_my_claim, no pickup_note, negative tests, PR authz-p0) | muse-ember-1.0 | 75582325 | 54694 | $0.00 reported |
 | 28 | Final PR fixes (#4/#5/#6: /want loop, enrich auth+idempotent/validation, 012 hardening, withdraw race+storage, probe dev-only, trace $ note, merge) | muse-ember-1.0 | 125645539 | 75874 | $0.00 reported ($ is on Billing page, not $0) |
+| 29 | Polish/text-copy #18 Part 1 (brand tagline, Me Giving/Findings, Remove listing/Release claim, honest claim copy, metadata) | muse-ember-1.0 | 29135199 | 10580 | $0.00 reported ($ is on Billing page, not $0) |
+| 30 | PR review fix #18 (Mark as picked up, honest claim copy) | muse-ember-1.0 | 8548882 | 4337 | $0.00 reported ($ is on Billing page, not $0) |
+| 31 | Polish 18b (unified header, Give top group, Me density no-scroll, Find dark-ink header) | muse-ember-1.0 | 50739573 | 20517 | $0.00 reported ($ is on Billing page, not $0) |
+| 32 | Polish 18c (dark Find, one-row header) | muse-ember-1.0 | 35637531 | 15194 | $0.00 reported ($ is on Billing page, not $0) |
+| 33 | Polish black text on AI tag chips (#18) | muse-ember-1.0 | 7473502 | 2115 | $0.00 reported ($ is on Billing page, not $0) |
+| 34 | Polish claimed badge on photo + bottom Back (#18) | muse-ember-1.0 | 6661382 | 2834 | $0.00 reported ($ is on Billing page, not $0) |
+| 35 | Polish center bottom Back link (#18) | muse-ember-1.0 | 6993175 | 1994 | $0.00 reported ($ is on Billing page, not $0) |
+| 36 | Docs refresh submission trace with rows 29-35 (#18) | muse-ember-1.0 | 11925809 | 4301 | $0.00 reported ($ is on Billing page, not $0) |
 
 **Totals (sum of the rows above, calculated from the trace log — do not invent):**
 
-- Input tokens: **489,533,266**
-- Output tokens: **477,413**
-- Total tokens: **490,010,679**
+- Input tokens: **646,648,319**
+- Output tokens: **539,285**
+- Total tokens: **647,187,604**
 - Cost: **$0.00 reported (CLI reports tokens only; muse usage = no_allowance, trace usage = null)**
 - Running total vs $10 budget: **$0.00 / $10.00 — within cap** (verified: `docs/prompt-trace.md` column “Running total” is `$0.00` for every row).
 
-Verification: `python3` sum of `docs/prompt-trace.md` rows 1–23 yields the totals above.
+Verification: `python3` sum of `docs/prompt-trace.md` rows 1–36 yields the totals above.
 
 ## Ember API usage from the app (`docs/ember-capabilities.md` + route logs)
 
