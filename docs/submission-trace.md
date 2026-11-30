@@ -28,22 +28,30 @@ Budget: **$10.00 Meta Model API credits (hard cap)**. App runtime model for all 
 | 20 | UNCLAIM (008_unclaim.sql, POST /unclaim, CLAIMED-only UI for claimer) | muse-ember-1.0 | 13815750 | 6232 | $0.00 reported |
 | 21 | Detail cleanup (Status text removed, one Claimed badge) + multi-device flow g1–h (distinct session/coords, Want 1→1, unclaim→reclaim→pickup, log appended) | muse-ember-1.0 | 23571233 | 15904 | $0.00 reported |
 | 22 | 3-device spec (W2 hint fix, 009 want owner/claimer checks, scripts/api-test-3device.sh G1–W6, log appended) | muse-ember-1.0 | 12856761 | 20276 | $0.00 reported |
-| 23 | Me tab (Give|Me|Find, GET /api/me six counts, Me screen live counts) | muse-ember-1.0 | 51242281 | 40022 | $0.00 reported |
+| 23 | Me tab (Give / Me / Find, GET /api/me six counts, Me screen live counts) | muse-ember-1.0 | 51242281 | 40022 | $0.00 reported |
 | 24 | Claimed-by-You vs Claimed badge (Find grid claimer map + detail wanterMeta, same badge style) | muse-ember-1.0 | 13942568 | 9424 | $0.00 reported |
 | 25 | Me tappable (GET /api/me/items, filtered view, same Find cards) | muse-ember-1.0 | 70579987 | 52182 | $0.00 reported |
 | 26 | Fix pending-session orphan (ensureAnonSession, never insert 'pending-session') | muse-ember-1.0 | 30641647 | 17842 | $0.00 reported |
 | 27 | P0 authz (verified Supabase Auth via verify.js, revoke public grants 011, is_my_claim, no pickup_note, negative tests, PR authz-p0) | muse-ember-1.0 | 75582325 | 54694 | $0.00 reported |
 | 28 | Final PR fixes (#4/#5/#6: /want loop, enrich auth+idempotent/validation, 012 hardening, withdraw race+storage, probe dev-only, trace $ note, merge) | muse-ember-1.0 | 125645539 | 75874 | $0.00 reported ($ is on Billing page, not $0) |
+| 29 | Polish/text-copy #18 Part 1 (brand tagline, Me Giving/Findings, Remove listing/Release claim, honest claim copy, metadata) | muse-ember-1.0 | 29135199 | 10580 | $0.00 reported ($ is on Billing page, not $0) |
+| 30 | PR review fix #18 (Mark as picked up, honest claim copy) | muse-ember-1.0 | 8548882 | 4337 | $0.00 reported ($ is on Billing page, not $0) |
+| 31 | Polish 18b (unified header, Give top group, Me density no-scroll, Find dark-ink header) | muse-ember-1.0 | 50739573 | 20517 | $0.00 reported ($ is on Billing page, not $0) |
+| 32 | Polish 18c (dark Find, one-row header) | muse-ember-1.0 | 35637531 | 15194 | $0.00 reported ($ is on Billing page, not $0) |
+| 33 | Polish black text on AI tag chips (#18) | muse-ember-1.0 | 7473502 | 2115 | $0.00 reported ($ is on Billing page, not $0) |
+| 34 | Polish claimed badge on photo + bottom Back (#18) | muse-ember-1.0 | 6661382 | 2834 | $0.00 reported ($ is on Billing page, not $0) |
+| 35 | Polish center bottom Back link (#18) | muse-ember-1.0 | 6993175 | 1994 | $0.00 reported ($ is on Billing page, not $0) |
+| 36 | Docs refresh submission trace with rows 29-35 (#18) | muse-ember-1.0 | 11925809 | 4301 | $0.00 reported ($ is on Billing page, not $0) |
 
 **Totals (sum of the rows above, calculated from the trace log — do not invent):**
 
-- Input tokens: **489,533,266**
-- Output tokens: **477,413**
-- Total tokens: **490,010,679**
+- Input tokens: **697,890,600**
+- Output tokens: **579,307**
+- Total tokens: **698,469,907**
 - Cost: **$0.00 reported (CLI reports tokens only; muse usage = no_allowance, trace usage = null)**
-- Running total vs $10 budget: **$0.00 / $10.00 — within cap** (verified: `docs/prompt-trace.md` column “Running total” is `$0.00` for every row).
+- Running total vs $10 budget: **see Billing dashboard — the trace reports $0.00 (tokens only), not actual spend.** Actual spend $8.97 of $10 as of Nov 29 (before 18g) — within cap; final figure from the Billing screenshot at submission.
 
-Verification: `python3` sum of `docs/prompt-trace.md` rows 1–23 yields the totals above.
+Verification: `python3` sum of `docs/prompt-trace.md` rows 1–36 yields the totals above.
 
 ## Ember API usage from the app (`docs/ember-capabilities.md` + route logs)
 
@@ -56,6 +64,6 @@ All app-side calls use `https://api.meta.ai/v1/chat/completions`, model `muse-em
 
 - **Enrichment (`POST /api/items/[id]/enrich`, fire-and-forget from Give):**
   - Per-item: one `POST /chat/completions` with `temperature:0`, image part + compact JSON prompt. Exact token counts are **per-call variable** (depend on photo + reasoning) and are logged server-side as `[enrich] success` `usage` in `npm run start` output — **not aggregated in `docs/prompt-trace.md`**, so a single total is **unknown** without re-querying those logs. Mark as **unknown** here.
-  - No key → skipped, no API cost; timeout/non-200/invalid JSON → logged server-side, `ai_metadata` left empty (no diff in output tokens). No cost for failures.
+  - No key → skipped, no API cost; timeout/non-200/invalid JSON → logged server-side, `ai_metadata` left empty. Failed inference requests may still incur charges; actual cost depends on Meta Billing and is not separately aggregated in these logs.
 
-**Compiled cost note:** Probe cost is a few cents of tokens; enrichment is the same order per item (≥1.8k completion tokens observed for a 22-prompt image probe). No additional model calls beyond `muse-ember-1.0` were made; no chat interface was built.
+**Compiled cost note:** Token counts are documented above; actual dollar cost varies and must be taken from the Meta Billing page. CLI totals are not total API usage or actual spend. No additional model calls beyond `muse-ember-1.0` were made; no chat interface was built.
