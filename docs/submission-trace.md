@@ -28,7 +28,7 @@ Budget: **$10.00 Meta Model API credits (hard cap)**. App runtime model for all 
 | 20 | UNCLAIM (008_unclaim.sql, POST /unclaim, CLAIMED-only UI for claimer) | muse-ember-1.0 | 13815750 | 6232 | $0.00 reported |
 | 21 | Detail cleanup (Status text removed, one Claimed badge) + multi-device flow g1–h (distinct session/coords, Want 1→1, unclaim→reclaim→pickup, log appended) | muse-ember-1.0 | 23571233 | 15904 | $0.00 reported |
 | 22 | 3-device spec (W2 hint fix, 009 want owner/claimer checks, scripts/api-test-3device.sh G1–W6, log appended) | muse-ember-1.0 | 12856761 | 20276 | $0.00 reported |
-| 23 | Me tab (Give|Me|Find, GET /api/me six counts, Me screen live counts) | muse-ember-1.0 | 51242281 | 40022 | $0.00 reported |
+| 23 | Me tab (Give / Me / Find, GET /api/me six counts, Me screen live counts) | muse-ember-1.0 | 51242281 | 40022 | $0.00 reported |
 | 24 | Claimed-by-You vs Claimed badge (Find grid claimer map + detail wanterMeta, same badge style) | muse-ember-1.0 | 13942568 | 9424 | $0.00 reported |
 | 25 | Me tappable (GET /api/me/items, filtered view, same Find cards) | muse-ember-1.0 | 70579987 | 52182 | $0.00 reported |
 | 26 | Fix pending-session orphan (ensureAnonSession, never insert 'pending-session') | muse-ember-1.0 | 30641647 | 17842 | $0.00 reported |
@@ -64,6 +64,6 @@ All app-side calls use `https://api.meta.ai/v1/chat/completions`, model `muse-em
 
 - **Enrichment (`POST /api/items/[id]/enrich`, fire-and-forget from Give):**
   - Per-item: one `POST /chat/completions` with `temperature:0`, image part + compact JSON prompt. Exact token counts are **per-call variable** (depend on photo + reasoning) and are logged server-side as `[enrich] success` `usage` in `npm run start` output — **not aggregated in `docs/prompt-trace.md`**, so a single total is **unknown** without re-querying those logs. Mark as **unknown** here.
-  - No key → skipped, no API cost; timeout/non-200/invalid JSON → logged server-side, `ai_metadata` left empty (no diff in output tokens). No cost for failures.
+  - No key → skipped, no API cost; timeout/non-200/invalid JSON → logged server-side, `ai_metadata` left empty. Failed inference requests may still incur charges; actual cost depends on Meta Billing and is not separately aggregated in these logs.
 
-**Compiled cost note:** Probe cost is a few cents of tokens; enrichment is the same order per item (≥1.8k completion tokens observed for a 22-prompt image probe). No additional model calls beyond `muse-ember-1.0` were made; no chat interface was built.
+**Compiled cost note:** Token counts are documented above; actual dollar cost varies and must be taken from the Meta Billing page. CLI totals are not total API usage or actual spend. No additional model calls beyond `muse-ember-1.0` were made; no chat interface was built.
