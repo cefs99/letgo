@@ -611,8 +611,14 @@ export default function Home() {
     <main className="appShell">
       {tab === 'give' ? (
         <section className="cameraScreen">
-          <div className="brand">letgo</div>
-          <div className="cameraCopy">
+          <div className="sharedHead">
+            <div className="brand">letgo</div>
+            <div className="lines">
+              <div style={{ fontSize: 14, fontWeight: 700, color: '#e9e6dd', whiteSpace: 'nowrap' }}>Give more. Waste less.</div>
+              <div style={{ fontSize: 12, opacity: 0.6, color: '#d8d5cc', whiteSpace: 'nowrap' }}>Including your time.</div>
+            </div>
+          </div>
+          <div className="cameraCopy" style={{ width: '100%' }}>
             <span>GIVE</span>
             <h1>Take a photo.</h1>
             <p>That’s it.</p>
@@ -691,7 +697,7 @@ export default function Home() {
                       whiteSpace: 'nowrap',
                     }}
                   >
-                    {pickupPendingId === it.id ? '…' : 'Mark picked up'}
+                    {pickupPendingId === it.id ? '…' : 'Mark as picked up'}
                   </button>
                 </div>
               ))}
@@ -703,14 +709,18 @@ export default function Home() {
         </section>
       ) : tab === 'me' ? (
         <section className="cameraScreen">
-          <div className="brand">letgo</div>
-          <div className="cameraCopy" style={{ textAlign: 'left', width: '100%', maxWidth: 360, marginTop: 24 }}>
-            <span>ME</span>
-            <h1 style={{ fontSize: 28 }}>Your summary.</h1>
-            <p>Live counts, not cached.</p>
+          <div className="sharedHead">
+            <div className="brand">letgo</div>
+            <div className="lines">
+              <div style={{ fontSize: 14, fontWeight: 700, color: '#e9e6dd', whiteSpace: 'nowrap' }}>Give more. Waste less.</div>
+              <div style={{ fontSize: 12, opacity: 0.6, color: '#d8d5cc', whiteSpace: 'nowrap' }}>Including your time.</div>
+            </div>
+          </div>
+          <div className="cameraCopy" style={{ textAlign: 'left', width: '100%', maxWidth: 360, marginTop: 0 }}>
+            <h1 style={{ fontSize: 28, margin: 0 }}>Your activity.</h1>
           </div>
           {meLoading ? (
-            <p style={{ opacity: 0.6, marginTop: 16 }}>Loading your summary…</p>
+            <p style={{ opacity: 0.6, marginTop: 16 }}>Loading your activity…</p>
           ) : meError ? (
             <p style={{ opacity: 0.75, marginTop: 16 }}>{meError}</p>
           ) : meCounts ? (
@@ -747,16 +757,16 @@ export default function Home() {
               </div>
             ) : (
             <div style={{ width: '100%', maxWidth: 360, marginTop: 16, textAlign: 'left' }}>
-              <div style={{ fontSize: 12, letterSpacing: 2, fontWeight: 800, opacity: 0.55, marginBottom: 10 }}>MY GIVEN</div>
-              <div style={{ display: 'grid', gap: 8, marginBottom: 24 }}>
-                {[['Total given','my_given_total'],['Total claimed','my_given_claimed'],['Total picked up','my_given_picked_up'],['Total wanted','my_given_wanted']].map(([label,key]) => (
-                  <button key={key} onClick={() => loadMeItems(key)} style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 16, padding: 14, border: '1px solid rgba(255,255,255,0.12)', display: 'flex', justifyContent: 'space-between', color: '#fff', cursor: 'pointer', textAlign: 'left', width: '100%' }}><span>{label}</span><strong>{meCounts[key]}</strong></button>
+              <div style={{ fontSize: 12, letterSpacing: 2, fontWeight: 800, opacity: 0.55, marginBottom: 10 }}>Giving</div>
+              <div style={{ display: 'grid', gap: 8, marginBottom: 10 }}>
+                {[['Items posted','my_given_total'],['Claimed by others','my_given_claimed'],['Picked up','my_given_picked_up'],['Wanted by others','my_given_wanted']].map(([label,key]) => (
+                  <button key={key} onClick={() => loadMeItems(key)} style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 16, padding: '8px 10px', border: '1px solid rgba(255,255,255,0.12)', display: 'flex', justifyContent: 'space-between', color: '#fff', cursor: 'pointer', textAlign: 'left', width: '100%' }}><span>{label}</span><strong>{meCounts[key]}</strong></button>
                 ))}
               </div>
-              <div style={{ fontSize: 12, letterSpacing: 2, fontWeight: 800, opacity: 0.55, marginBottom: 10 }}>MY FIND</div>
+              <div style={{ fontSize: 12, letterSpacing: 2, fontWeight: 800, opacity: 0.55, marginBottom: 10 }}>Findings</div>
               <div style={{ display: 'grid', gap: 8 }}>
-                {[['Total I claimed','my_find_claimed'],['Total I picked up','my_find_picked_up'],['Total I wanted','my_find_wanted']].map(([label,key]) => (
-                  <button key={key} onClick={() => loadMeItems(key)} style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 16, padding: 14, border: '1px solid rgba(255,255,255,0.12)', display: 'flex', justifyContent: 'space-between', color: '#fff', cursor: 'pointer', textAlign: 'left', width: '100%' }}><span>{label}</span><strong>{meCounts[key]}</strong></button>
+                {[['Items claimed','my_find_claimed'],['Items picked up','my_find_picked_up'],['Items wanted','my_find_wanted']].map(([label,key]) => (
+                  <button key={key} onClick={() => loadMeItems(key)} style={{ background: 'rgba(255,255,255,0.08)', borderRadius: 16, padding: '8px 10px', border: '1px solid rgba(255,255,255,0.12)', display: 'flex', justifyContent: 'space-between', color: '#fff', cursor: 'pointer', textAlign: 'left', width: '100%' }}><span>{label}</span><strong>{meCounts[key]}</strong></button>
                 ))}
               </div>
               <button onClick={loadMe} style={{ marginTop: 16, border: '1px solid rgba(255,255,255,0.18)', background: 'transparent', color: '#fff', padding: '10px 14px', borderRadius: 999, fontWeight: 700 }}>Refresh</button>
@@ -768,10 +778,17 @@ export default function Home() {
         </section>
       ) : (
         <section className="findScreen">
+          <div className="sharedHead">
+            <div className="brand">letgo</div>
+            <div className="lines">
+              <div style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap' }}>Give more. Waste less.</div>
+              <div style={{ fontSize: 12, opacity: 0.6, whiteSpace: 'nowrap' }}>Including your time.</div>
+            </div>
+          </div>
           {!bucket && !selected && (
             <>
               <div className="eyebrow">NEAR YOU</div>
-              <h1>How far would you go?</h1>
+              <h1 style={{ marginTop: 8 }}>How far would you go?</h1>
               {findLoading ? (
                 <p style={{ opacity: 0.6 }}>Finding nearby…</p>
               ) : findError ? (
@@ -906,7 +923,7 @@ export default function Home() {
                               cursor: withdrawPendingId === item.id ? 'default' : 'pointer',
                             }}
                           >
-                            {withdrawPendingId === item.id ? 'Withdrawing…' : 'WITHDRAW'}
+                            {withdrawPendingId === item.id ? 'Withdrawing…' : 'Remove listing'}
                           </button>
                         ) : null}
                       </div>
@@ -921,8 +938,13 @@ export default function Home() {
           {selected && (
             <>
               <button className="back" onClick={() => { setSelected(null); setClaimed(false); setClaimResult(null); setClaimError(null); }}>‹ Back</button>
-              <div className="heroItem" style={{ overflow: 'hidden' }}>
-                <img src={selected.image_url} alt="Giveaway item" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              <div className="heroItem" style={{ overflow: 'hidden', position: 'relative' }}>
+                <img src={selected.image_url} alt="Giveaway item" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                {selected.status === 'CLAIMED' ? (
+                  <span style={{ position: 'absolute', top: 8, left: 8, background: '#111', color: '#fff', fontSize: 11, fontWeight: 800, letterSpacing: 0.6, padding: '4px 8px', borderRadius: 999 }}>
+                    {wanterMeta.isClaimer ? 'Claimed by You' : 'Claimed'}
+                  </span>
+                ) : null}
               </div>
               <div className="itemDetail">
                 {selected.ai_metadata?.title ? (
@@ -935,18 +957,13 @@ export default function Home() {
                 <p style={{ opacity: 0.6, fontSize: 13, margin: '8px 0 16px' }}>
                   about ≤{selected._band} min away (approx distance, not a routed ETA)
                 </p>
-                {selected.status === 'CLAIMED' ? (
-                  <span style={{ display: 'inline-block', background: '#111', color: '#fff', fontSize: 11, fontWeight: 800, letterSpacing: 0.6, padding: '5px 10px', borderRadius: 999, marginBottom: 12 }}>
-                    {wanterMeta.isClaimer ? 'Claimed by You' : 'Claimed'}
-                  </span>
-                ) : null}
                 {selected.ai_metadata ? (
                   <div style={{ marginBottom: 12 }}>
                     <div style={{ fontSize: 13, fontWeight: 700, textTransform: 'capitalize' }}>{selected.ai_metadata.category}</div>
                     {Array.isArray(selected.ai_metadata.tags) && selected.ai_metadata.tags.length ? (
                       <div style={{ marginTop: 6, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                         {selected.ai_metadata.tags.map((t, i) => (
-                          <span key={i} style={{ fontSize: 12, background: '#e6e2d9', padding: '4px 8px', borderRadius: 999 }}>{t}</span>
+                          <span key={i} style={{ fontSize: 12, background: '#e6e2d9', padding: '4px 8px', borderRadius: 999, color: '#000' }}>{t}</span>
                         ))}
                       </div>
                     ) : null}
@@ -960,7 +977,7 @@ export default function Home() {
                     disabled={withdrawPendingId === selected.id}
                     style={{ background: '#111' }}
                   >
-                    {withdrawPendingId === selected.id ? 'Withdrawing…' : 'WITHDRAW'}
+                    {withdrawPendingId === selected.id ? 'Withdrawing…' : 'Remove listing'}
                   </button>
                 ) : selected.status === 'AVAILABLE' ? (
                   <button
@@ -979,7 +996,7 @@ export default function Home() {
                         disabled={unclaimPending}
                         style={{ background: '#111' }}
                       >
-                        {unclaimPending ? 'Releasing…' : 'UNCLAIM'}
+                        {unclaimPending ? 'Releasing…' : 'Release claim'}
                       </button>
                     ) : !wanterMeta.isGiver && !wanterMeta.isClaimer ? (
                       <button
@@ -994,12 +1011,13 @@ export default function Home() {
                     <p style={{ fontSize: 13, opacity: 0.7, marginTop: 8, textAlign: 'center' }}>
                       {wantCount} people want one like this
                     </p>
+                    <button className="back" onClick={() => { setSelected(null); setClaimed(false); setClaimResult(null); setClaimError(null); }} style={{ display: 'block', margin: '0 auto 28px' }}>‹ Back</button>
                     {wanterMeta.isGiver ? <p style={{ fontSize: 12, opacity: 0.55, textAlign: 'center' }}>You gave this away — others can Want it.</p> : null}
                     {wanterMeta.isClaimer ? <p style={{ fontSize: 12, opacity: 0.55, textAlign: 'center' }}>You claimed this — waiting for pickup.</p> : null}
                     {unclaimError ? <p className="claimNote" style={{ opacity: 0.7 }}>{unclaimError}</p> : null}
                   </>
                 ) : null}
-                {claimResult === 'claimed' && selected.status !== 'CLAIMED' ? <p className="claimNote">It’s yours for now. Pickup details come next.</p> : null}
+                {claimResult === 'claimed' && selected.status !== 'CLAIMED' ? <p className="claimNote">Claim confirmed. Pickup arrangements aren't available in LetGo yet.</p> : null}
                 {claimResult === 'already_claimed' && selected.status === 'CLAIMED' ? (
                   <p className="claimNote" style={{ color: '#8a0000' }}>
                     {claimError || 'Already claimed — someone grabbed it first.'}
