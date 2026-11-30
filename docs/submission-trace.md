@@ -45,11 +45,11 @@ Budget: **$10.00 Meta Model API credits (hard cap)**. App runtime model for all 
 
 **Totals (sum of the rows above, calculated from the trace log — do not invent):**
 
-- Input tokens: **646,648,319**
-- Output tokens: **539,285**
-- Total tokens: **647,187,604**
+- Input tokens: **697,890,600**
+- Output tokens: **579,307**
+- Total tokens: **698,469,907**
 - Cost: **$0.00 reported (CLI reports tokens only; muse usage = no_allowance, trace usage = null)**
-- Running total vs $10 budget: **$0.00 / $10.00 — within cap** (verified: `docs/prompt-trace.md` column “Running total” is `$0.00` for every row).
+- Running total vs $10 budget: **see Billing dashboard — the trace reports $0.00 (tokens only), not actual spend.** Actual spend $8.97 of $10 as of Nov 29 (before 18g) — within cap; final figure from the Billing screenshot at submission.
 
 Verification: `python3` sum of `docs/prompt-trace.md` rows 1–36 yields the totals above.
 
