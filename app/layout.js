@@ -2,8 +2,8 @@ import './globals.css';
 import { AnonAuthProvider } from '../components/AnonAuthProvider';
 
 export const metadata = {
-  title: 'LetGo',
-  description: 'Take a photo. Someone nearby takes it.',
+  title: 'LetGo — Give more. Waste less.',
+  description: 'Give more. Waste less. Including your time. Take a photo. That\'s it. No forms. No typing.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
