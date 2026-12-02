@@ -68,7 +68,7 @@ Muse Ember Hackathon, November 23–December 2, 2026. Solo developer project usi
 - [Three-device test cases](docs/test-cases-3-device.md)
 - [Release and submission tracker](https://github.com/cefs99/letgo/issues/16)
 
-The hard hackathon budget is $10. The owner-reported balance was $0.86 ($9.14 consumed); the demo narration rounds spending to about $9.15. These are provisional figures, not a substitute for the final Meta usage screenshot. CLI token counts are not equivalent to billed token totals. The exported Muse Code trajectory and official usage screenshot are separate submission artifacts.
+The hard hackathon budget is $10. The owner-reported balance was $0.86 ($9.14 consumed); the demo narration estimates spending at about $9.15. These are provisional figures, not a substitute for the final Meta usage screenshot. CLI token counts are not equivalent to billed token totals. The exported Muse Code trajectory and official usage screenshot are separate submission artifacts.
 
 ## Prototype boundaries and roadmap
 
