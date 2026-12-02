@@ -26,7 +26,7 @@ The CLI reported token counts but did not provide actual dollar costs (`no_allow
 | 20 | UNCLAIM (008_unclaim.sql, POST /unclaim, CLAIMED-only UI for claimer) | muse-ember-1.0 | 13815750 | 6232 | Unknown | Unknown |
 | 21 | Detail cleanup (Status text removed, one Claimed badge) + multi-device flow g1–h (distinct session/coords, Want 1→1, unclaim→reclaim→pickup, log appended) | muse-ember-1.0 | 23571233 | 15904 | Unknown | Unknown |
 | 22 | 3-device spec (W2 hint fix, 009 want owner/claimer checks, scripts/api-test-3device.sh G1–W6, log appended) | muse-ember-1.0 | 12856761 | 20276 | Unknown | Unknown |
-| 23 | Me tab (Give|Me|Find, GET /api/me six counts, Me screen live counts) | muse-ember-1.0 | 51242281 | 40022 | Unknown | Unknown |
+| 23 | Me tab (Give / Me / Find, GET /api/me six counts, Me screen live counts) | muse-ember-1.0 | 51242281 | 40022 | Unknown | Unknown |
 | 24 | Claimed-by-You vs Claimed badge (Find grid claimer map + detail wanterMeta, same badge style) | muse-ember-1.0 | 13942568 | 9424 | Unknown | Unknown |
 | 25 | Me tappable (GET /api/me/items, filtered view, same Find cards) | muse-ember-1.0 | 70579987 | 52182 | Unknown | Unknown |
 | 26 | Fix pending-session orphan (ensureAnonSession, never insert 'pending-session') | muse-ember-1.0 | 30641647 | 17842 | Unknown | Unknown |
