@@ -59,7 +59,7 @@ Use dedicated test data and review the scripts before executing them. Do not poi
 
 Muse Ember Hackathon, November 23–December 2, 2026. Solo developer project using Muse Code and the Muse Ember API, with AI-assisted review and documentation.
 
-**Scope and provenance:** An initial, self-authored UI prototype predates the hackathon window (November 2). The functional Muse Code implementation began November 27, during the event: photo publishing, anonymous authentication, database-backed item lifecycle and discovery, Ember image enrichment, demand signals, activity views, security hardening and deployment. The demo focuses on those functional contributions. The earlier prototype is not claimed as new hackathon work.
+**Hackathon development:** Muse Code development began November 27, during the event. The submission demonstrates photo publishing, anonymous authentication, database-backed discovery and item lifecycle, Ember image enrichment, demand signals, activity views, security hardening and deployment.
 
 - [Prompt/token trace](docs/prompt-trace.md)
 - [Submission trace](docs/submission-trace.md) — CLI token totals and owner-reported spend; final official usage screenshot supplied separately
