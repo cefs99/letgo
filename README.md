@@ -4,7 +4,7 @@
 
 LetGo is a mobile-first, hyperlocal giveaway prototype designed to make giving something away almost as easy as throwing it away.
 
-[Live demo](https://letgo-ashy.vercel.app/) · [Submission checklist](https://github.com/cefs99/letgo/issues/15)
+[Watch the 2:51 hackathon demo](https://youtube.com/shorts/NAlD8PQ7xQA) · [Live prototype](https://letgo-ashy.vercel.app/) · [Submission checklist](https://github.com/cefs99/letgo/issues/20)
 
 ## Why LetGo?
 
@@ -14,8 +14,8 @@ LetGo removes manual listing creation from the normal giving flow. Affordable mu
 
 ## What works today
 
-- **Give:** Take a photo and publish with approximate location, without typing a title or description. No user registration form.
-- **Find:** Browse nearby photos in estimated 5/10/30-minute bands, see AI-generated titles, categories and tags in item details, claim an available item or express interest in a claimed item.
+- **Give:** Take a photo and publish without typing a title or description. With permission, the browser supplies approximate location; posting also works if location is unavailable. No user registration form.
+- **Find:** Browse nearby photos in estimated 5/10/15/30-minute walking-distance bands, see AI-generated titles, categories and tags in item details, claim an available item or express interest in a claimed item.
 - **Me:** Track giving and finding activity, open filtered item lists, release claims, remove eligible listings and mark claimed items as picked up.
 - **Lifecycle:** A database-backed atomic claim prevents two successful active claims on the same item. Physical handoffs are arranged outside the application.
 
@@ -40,7 +40,7 @@ flowchart TD
 - Next.js and React mobile web interface, deployed over HTTPS.
 - Supabase anonymous authentication, PostgreSQL, row-level security and image storage.
 - Server-side identity and ownership checks for privileged actions; atomic PostgreSQL claim operation.
-- Approximate coordinates rounded before storage; distance bands are estimates, not routed travel times.
+- Browser/device geolocation (not photo EXIF extraction); coordinates rounded to three decimal places before storage. Distance bands use straight-line distance and an assumed walking speed, not routed travel times.
 - Server-only model credentials, authenticated enrichment, image validation, duplicate-work mitigation and a process-local inference budget guard.
 
 ## Run locally
@@ -57,16 +57,18 @@ Use dedicated test data and review the scripts before executing them. Do not poi
 
 ## Hackathon submission
 
-Muse Ember Hackathon, November 23–December 2, 2026. Solo developer project built with Muse Code and the Muse Ember API, with AI-assisted review and documentation.
+Muse Ember Hackathon, November 23–December 2, 2026. Solo developer project using Muse Code and the Muse Ember API, with AI-assisted review and documentation.
+
+**Scope and provenance:** An initial, self-authored UI prototype predates the hackathon window (November 2). The functional Muse Code implementation began November 27, during the event: photo publishing, anonymous authentication, database-backed item lifecycle and discovery, Ember image enrichment, demand signals, activity views, security hardening and deployment. The demo focuses on those functional contributions. The earlier prototype is not claimed as new hackathon work.
 
 - [Prompt/token trace](docs/prompt-trace.md)
-- [Submission trace](docs/submission-trace.md) — final billing reconciliation in progress
+- [Submission trace](docs/submission-trace.md) — CLI token totals and owner-reported spend; final official usage screenshot supplied separately
 - [Demo recording script](docs/demo-script.md)
 - [API test log](docs/api-test-log.md)
 - [Three-device test cases](docs/test-cases-3-device.md)
 - [Release and submission tracker](https://github.com/cefs99/letgo/issues/16)
 
-The hard hackathon budget is $10. CLI-reported zero-dollar entries are not evidence of zero spending; the final Meta usage screenshot is the authoritative billing evidence. Demo video and trajectory export are supplied as submission artifacts.
+The hard hackathon budget is $10. The owner-reported balance was $0.86 ($9.14 consumed); the demo narration rounds spending to about $9.15. These are provisional figures, not a substitute for the final Meta usage screenshot. CLI token counts are not equivalent to billed token totals. The exported Muse Code trajectory and official usage screenshot are separate submission artifacts.
 
 ## Prototype boundaries and roadmap
 
